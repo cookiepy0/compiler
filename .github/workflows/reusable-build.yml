@@ -37,7 +37,6 @@ jobs:
       TARGET: ${{ inputs.target }}
       EXTRA_ARGS: ${{ inputs.extra_args }}
       BUILD_ID: ${{ inputs.build_id }}
-      COMPILER_DIST: ${{ runner.temp }}/compiler-dist
     steps:
       - name: Validate inputs
         shell: bash
@@ -171,6 +170,7 @@ jobs:
         shell: bash
         env:
           LANGUAGE: ${{ inputs.language }}
+          COMPILER_DIST: ${{ runner.temp }}/compiler-dist
         run: |
           set -euo pipefail
           mkdir -p "$COMPILER_DIST"
