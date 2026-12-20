@@ -41,9 +41,23 @@ if extra_has "nuitka"; then
   echo "==> Python / Nuitka"
   "${PIP[@]}" nuitka ordered-set zstandard
   ARGS=(--onefile --assume-yes-for-downloads --output-dir="$STAGE" --output-filename="$NAME")
-  ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
+  NUITKA_EXTRA=()
+  for a in ${EXTRA[@]+"${EXTRA[@]}"}; do
+    case "$a" in nuitka) ;; *) NUITKA_EXTRA+=("$a") ;; esac
+  done
+  ARGS+=(${NUITKA_EXTRA[@]+"${NUITKA_EXTRA[@]}"})
+  export CFLAGS="${CFLAGS:+$CFLAGS }-march=x86-64 -mtune=generic"
   python3 -m nuitka "${ARGS[@]}" "$ENTRY"
-  collect "$STAGE/$NAME" "$NAME"
+  BIN="$STAGE/$NAME"
+  if [ ! -f "$BIN" ] && [ -f "$STAGE/$NAME.bin" ]; then BIN="$STAGE/$NAME.bin"; fi
+  if [ ! -f "$BIN" ]; then
+    echo "ERROR: Nuitka did not produce an executable named $NAME" >&2
+    ls -la "$STAGE" >&2 || true
+    exit 1
+  fi
+  collect "$BIN" "$NAME"
+  chmod +x "$DIST/$NAME"
+  if file "$DIST/$NAME" | grep -q ELF; then objcopy --remove-section .note.gnu.property "$DIST/$NAME" 2>/dev/null || true; fi
 else
   echo "==> Python / PyInstaller"
   if ! python3 -m PyInstaller --version >/dev/null 2>&1; then

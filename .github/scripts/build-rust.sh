@@ -10,6 +10,37 @@ elif [ "$PROFILE" != "debug" ]; then
   PROFILE_FLAG=(--profile "$PROFILE")
 fi
 
+if [ -n "$TARGET" ]; then
+  echo "==> Preparing Rust target $TARGET"
+  if command -v rustup >/dev/null 2>&1; then
+    if ! rustup target list --installed 2>/dev/null | grep -qx "$TARGET"; then
+      rustup target add "$TARGET"
+    fi
+  fi
+  case "$TARGET" in
+    aarch64-unknown-linux-gnu)
+      if ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then
+        echo "==> Installing cross linker gcc-aarch64-linux-gnu"
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc-aarch64-linux-gnu
+      fi
+      export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER:-aarch64-linux-gnu-gcc}"
+      ;;
+    x86_64-unknown-linux-musl)
+      if ! command -v musl-gcc >/dev/null 2>&1; then
+        echo "==> Installing cross linker musl-tools"
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq musl-tools
+      fi
+      export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="${CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER:-musl-gcc}"
+      ;;
+    x86_64-unknown-linux-gnu) ;;
+    *)
+      echo "Note: no cross linker configured for $TARGET; relying on toolchain defaults" >&2
+      ;;
+  esac
+fi
+
 # `--target-dir` is managed here; never let extra args redirect it.
 ARGS=(build "${PROFILE_FLAG[@]}")
 if [ -n "$TARGET" ]; then
