@@ -47,6 +47,38 @@ if extra_has "nuitka"; then
   done
   ARGS+=(${NUITKA_EXTRA[@]+"${NUITKA_EXTRA[@]}"})
   export CFLAGS="${CFLAGS:+$CFLAGS }-march=x86-64 -mtune=generic"
+
+  # Ubuntu's toolchain marks linked ELFs with "x86 ISA needed: x86-64-v3" even when
+  # compiled with -march=x86-64.  Nuitka's onefile payload contains an inner
+  # executable that is linked separately, so stripping the final artifact alone is
+  # not enough.  Wrap the compiler and remove that note from every linked ELF.
+  REAL_CC="$(command -v gcc)"
+  WRAP_DIR="$STAGE/cc-wrapper"
+  mkdir -p "$WRAP_DIR"
+  cat > "$WRAP_DIR/gcc" <<'WRAPPER'
+#!/usr/bin/env bash
+"${COMPILER_REAL_CC:?}" "$@"
+rc=$?
+if [ "$rc" -eq 0 ]; then
+  out=""
+  prev=""
+  for arg in "$@"; do
+    if [ "$prev" = "-o" ]; then out="$arg"; break; fi
+    case "$arg" in -o*) out="${arg#-o}" ;; esac
+    prev="$arg"
+  done
+  if [ -n "$out" ] && [ -f "$out" ] && file "$out" | grep -q 'ELF .*\(executable\|shared object\)'; then
+    objcopy --remove-section .note.gnu.property "$out" 2>/dev/null || true
+  fi
+fi
+exit "$rc"
+WRAPPER
+  chmod +x "$WRAP_DIR/gcc"
+  ln -sf gcc "$WRAP_DIR/cc"
+  export COMPILER_REAL_CC="$REAL_CC"
+  export CC="$WRAP_DIR/gcc"
+  export PATH="$WRAP_DIR:$PATH"
+
   python3 -m nuitka "${ARGS[@]}" "$ENTRY"
   BIN="$STAGE/$NAME"
   if [ ! -f "$BIN" ] && [ -f "$STAGE/$NAME.bin" ]; then BIN="$STAGE/$NAME.bin"; fi
