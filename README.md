@@ -49,8 +49,16 @@ cargo build --release
 install -Dm755 target/release/compiler ~/.local/bin/compiler
 ```
 
-If you built the CLI elsewhere (for example with the included `CLI release` workflow), just install the
-downloaded `compiler` binary into `~/.local/bin` and make sure that directory is in `PATH`.
+Or download the prebuilt binary from this repository's GitHub release (built by the included
+`CLI release` workflow, so you do not need to compile the CLI locally):
+
+```bash
+mkdir -p ~/.local/bin
+gh release download v0.1.0 --repo cookiepy0/compiler --pattern compiler-linux-x86_64 --dir /tmp/compiler-cli
+install -Dm755 /tmp/compiler-cli/compiler-linux-x86_64 ~/.local/bin/compiler
+```
+
+Make sure `~/.local/bin` is in `PATH`.
 
 ### One-time repository setup
 
