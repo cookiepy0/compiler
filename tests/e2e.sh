@@ -7,6 +7,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${COMPILER_E2E_DIR:-$(mktemp -d /tmp/compiler-e2e-XXXXXX)}"
+mkdir -p "$WORK"
 ONLY="${1:-}"
 export PATH="$HOME/.local/bin:$PATH"
 
