@@ -144,6 +144,10 @@ Nothing else is needed; the `gh` session is reused for API calls, logs and artif
 
 Each adapter runs real tools in the remote workflow and fails when no artifact is produced.
 Languages without a compilation step (JavaScript, PHP, Ruby) are packaged/transpiled, not pretended to be compiled.
+Native artifacts are built for portable baseline x86-64 where the toolchain allows it (C/C++ with
+`-march=x86-64`, Zig with `-Dcpu=baseline`, Swift with a static stdlib, Rust/Go defaults, and a
+baseline python-build-standalone runtime for PyInstaller), so they run on x86-64 machines older than
+the GitHub runner CPU.
 
 Ambiguous projects print the alternatives and accept `--language`. Adding an adapter requires a new
 `src/adapters/<id>.rs`, one registry entry and `.github/scripts/build-<id>.sh`; the core stays untouched.
@@ -195,8 +199,10 @@ Stored in `~/.config/compiler/config.json`:
 
 ## Tests and fixtures
 
-`tests/fixtures/` contains real projects for Rust, C, C++, Python, Java, JavaScript, TypeScript, Go and C#.
+`tests/fixtures/` contains real projects for all 15 supported languages (Rust, C, C++, Python, Java,
+JavaScript, TypeScript, Go, C#, Kotlin, Swift, Zig, Dart, PHP and Ruby).
 `cargo test` covers SHA-256, path traversal protection, glob exclusions, sensitive-file filtering and collection.
+`tests/e2e.sh` builds every fixture remotely through GitHub Actions and checks the verified artifact.
 The `CLI release` workflow runs the tests and builds the binary. See [docs/TESTING.md](docs/TESTING.md)
 for the end-to-end matrix and the exact commands used.
 

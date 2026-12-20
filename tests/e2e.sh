@@ -47,7 +47,7 @@ for spec in "${SPECS[@]}"; do
       if [ ! -e "$out/$rel" ]; then echo "  MISSING expected artifact: $rel"; ok=0; fi
     done
     if [ "$ok" = 1 ]; then
-      echo "  PASS: $(grep -E '^SHA-256:' "$log" | head -1)"
+      echo "  PASS: $(grep -m1 'SHA-256:' "$log" | sed 's/^ *//')"
       pass=$((pass + 1))
     else
       echo "  FAIL: build succeeded but artifact check failed (log: $log)"
