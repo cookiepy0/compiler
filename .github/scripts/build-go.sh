@@ -29,7 +29,7 @@ if [ -n "$TARGET" ]; then
 fi
 
 mkdir -p "$STAGE/bin"
-ARGS=(build -trimpath -ldflags="-s -w" -o "$STAGE/bin/")
+ARGS=(-trimpath -ldflags="-s -w" -o "$STAGE/bin/")
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 echo "+ go ${ARGS[*]} ./..."
 go build "${ARGS[@]}" ./...

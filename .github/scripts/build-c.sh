@@ -19,7 +19,7 @@ if [ -f CMakeLists.txt ]; then
   fi
   cmake "${ARGS[@]}"
   cmake --build build -j "$(nproc)"
-  copy_executables build 4
+  copy_executables build 2
   while IFS= read -r -d '' f; do collect "$f" "lib/$(basename "$f")"; done < <(find build -type f \( -name '*.so' -o -name '*.so.*' -o -name '*.a' \) -print0 2>/dev/null)
 elif [ -f GNUmakefile ] || [ -f makefile ] || [ -f Makefile ]; then
   echo "==> C / Make with $CC_BIN"

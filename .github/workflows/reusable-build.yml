@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$BUILD_ID" =~ ^[A-Za-z0-9_-]{4,64}$ ]] || { echo "invalid build_id"; exit 1; }
-          [[ "$LANG_INPUT" =~ ^[a-z][a-z0-9_]{1,20}$ ]] || { echo "invalid language"; exit 1; }
+          [[ "$LANG_INPUT" =~ ^[a-z][a-z0-9_]{0,20}$ ]] || { echo "invalid language"; exit 1; }
           [[ "$PROFILE" =~ ^[A-Za-z0-9_.-]{1,32}$ ]] || { echo "invalid profile"; exit 1; }
           [[ -z "$TARGET" || "$TARGET" =~ ^[A-Za-z0-9_./-]{1,64}$ ]] || { echo "invalid target"; exit 1; }
           [ -f ".github/scripts/build-${LANG_INPUT}.sh" ] || { echo "no adapter script for language: $LANG_INPUT"; exit 1; }
