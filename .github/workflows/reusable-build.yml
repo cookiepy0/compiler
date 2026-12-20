@@ -38,6 +38,12 @@ jobs:
       EXTRA_ARGS: ${{ inputs.extra_args }}
       BUILD_ID: ${{ inputs.build_id }}
     steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
       - name: Validate inputs
         shell: bash
         run: |
@@ -47,12 +53,6 @@ jobs:
           [[ "$PROFILE" =~ ^[A-Za-z0-9_.-]{1,32}$ ]] || { echo "invalid profile"; exit 1; }
           [[ -z "$TARGET" || "$TARGET" =~ ^[A-Za-z0-9_./-]{1,64}$ ]] || { echo "invalid target"; exit 1; }
           [ -f ".github/scripts/build-${LANG_INPUT}.sh" ] || { echo "no adapter script for language: $LANG_INPUT"; exit 1; }
-
-      - name: Checkout project
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          fetch-depth: 1
 
       - name: Set up toolchains
         shell: bash
