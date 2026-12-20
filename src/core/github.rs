@@ -8,6 +8,7 @@ use serde_json::{json, Value};
 use std::fmt;
 use std::io::Write;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// Returned when `gh` is missing or not authenticated.
 #[derive(Debug)]
@@ -30,8 +31,7 @@ impl GitHub {
             return Err(AuthRequired("GitHub CLI (`gh`) is not installed or not in PATH. Install it from https://cli.github.com/".into()).into());
         }
         // 2. Session must be valid (persisted by gh itself between executions).
-        let status = Command::new("gh").args(["auth", "status"]).output().context("running gh auth status")?;
-        if !status.status.success() {
+        if !auth_status_ok() {
             return Err(AuthRequired("not logged in".into()).into());
         }
         // 3. Identify the authenticated user.
@@ -128,6 +128,39 @@ impl GitHub {
     pub fn ensure_actions_settings(&self) {
         let _ = api("PUT", &format!("repos/{}/actions/permissions", self.repo), Some(&json!({"enabled": true, "allowed_actions": "all"})));
         let _ = api("PUT", &format!("repos/{}/actions/permissions/workflow", self.repo), Some(&json!({"default_workflow_permissions": "read", "can_approve_pull_request_reviews": false})));
+    }
+}
+
+/// Run `gh auth status` with a bounded wait so a locked keyring or hung credential
+/// helper cannot make the CLI hang forever.
+fn auth_status_ok() -> bool {
+    let mut child = match Command::new("gh")
+        .args(["auth", "status"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(_) => return false,
+    };
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.success(),
+            Ok(None) => {
+                if started.elapsed() > Duration::from_secs(20) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return false;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return false;
+            }
+        }
     }
 }
 
