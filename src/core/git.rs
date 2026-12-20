@@ -65,7 +65,7 @@ pub fn inspect(path: &Path) -> Result<GitInfo> {
 const EXCLUDED_DIRS: &[&str] = &[
     ".git", "target", "node_modules", "dist", "build", "out", ".venv", "venv", "__pycache__",
     ".idea", ".vscode", ".dart_tool", ".gradle", ".next", ".nuxt", ".parcel-cache", ".turbo",
-    "zig-cache", ".zig-cache", "zig-out", "compiler-output", ".cache", "obj", "bin", "DerivedData",
+    "zig-cache", ".zig-cache", "zig-out", "compiler-output", ".cache", "obj", "DerivedData",
     ".build", ".swiftpm", "coverage", ".pytest_cache", ".mypy_cache", ".tox", ".terraform",
     ".svelte-kit", ".angular", ".expo", ".serverless", ".parcel", ".docusaurus", "tmp", "temp",
 ];
@@ -97,7 +97,11 @@ fn is_excluded_dir(name: &str) -> bool { EXCLUDED_DIRS.contains(&name) }
 /// Collect the files that make up the project package.
 pub fn collect_files(root: &Path, is_git: bool, extra_excludes: &[String], max_file_bytes: u64) -> Result<Collected> {
     let mut rels: Vec<String> = Vec::new();
+    let mut tracked: HashSet<String> = HashSet::new();
     if is_git {
+        if let Some(out) = run_git(root, &["ls-files", "-z"]) {
+            for p in out.split('\0').filter(|s| !s.is_empty()) { tracked.insert(p.to_string()); }
+        }
         if let Some(out) = run_git(root, &["ls-files", "-z", "-c", "-o", "--exclude-standard"]) {
             for p in out.split('\0').filter(|s| !s.is_empty()) { rels.push(p.to_string()); }
         }
@@ -131,11 +135,16 @@ pub fn collect_files(root: &Path, is_git: bool, extra_excludes: &[String], max_f
         let Ok(meta) = std::fs::symlink_metadata(&abs) else { continue }; // deleted in working tree
         if !meta.is_file() { continue; } // skip symlinks, submodules, dirs
         if rel.split('/').any(|c| c == ".git") { continue; }
-        let lower = rel.to_ascii_lowercase();
-        let excluded_dir = rel.split('/').rev().skip(1).any(|c| is_excluded_dir(c));
-        let build_output = excluded_dir || lower.starts_with("compiler-output/");
         let excluded_glob = extra_excludes.iter().any(|p| glob_match(p, &rel) || rel == *p || rel.starts_with(&format!("{p}/")));
-        if build_output || excluded_glob { continue; }
+        if excluded_glob { continue; }
+        // Tracked files are always included (so source in e.g. `src/bin/` or `build/` survives);
+        // dependency/build directories are only pruned for untracked or non-Git files.
+        let is_dependency_dir = !tracked.contains(&rel);
+        if is_dependency_dir {
+            let lower = rel.to_ascii_lowercase();
+            let excluded_dir = rel.split('/').rev().skip(1).any(|c| is_excluded_dir(c));
+            if excluded_dir || lower.starts_with("compiler-output/") { continue; }
+        }
         if is_sensitive(&rel) { out.skipped.push(format!("{rel} (sensitive)")); continue; }
         if meta.len() > max_file_bytes { out.skipped.push(format!("{rel} (too large: {} bytes)", meta.len())); continue; }
         let mode = if meta.permissions().mode() & 0o111 != 0 { "100755" } else { "100644" };

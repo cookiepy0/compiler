@@ -236,6 +236,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
     if let Ok(text) = &logs { let _ = std::fs::write(&log_path, text); }
 
     if conclusion != "success" {
+        bstate.status = "completed".into();
         bstate.conclusion = Some(conclusion.clone());
         state.last_build = Some(bstate.clone());
         state.save()?;
@@ -268,6 +269,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
 
     match imported {
         Ok(res) => {
+            bstate.status = "completed".into();
             bstate.conclusion = Some("success".into());
             bstate.downloaded = true;
             bstate.files = res.files.clone();
@@ -288,6 +290,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
             Ok(())
         }
         Err(e) => {
+            bstate.status = "completed".into();
             bstate.conclusion = Some("success".into());
             bstate.downloaded = false;
             state.last_build = Some(bstate);
