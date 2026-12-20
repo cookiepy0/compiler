@@ -47,14 +47,10 @@ if extra_has "nuitka"; then
 else
   echo "==> Python / PyInstaller"
   if ! python3 -m PyInstaller --version >/dev/null 2>&1; then
-    # Build the bootloader from source for baseline x86-64 so the artifact runs on
-    # older x86_64 CPUs (GitHub runners default to x86-64-v3 codegen).
-    echo "==> Building PyInstaller (baseline bootloader)"
-    CFLAGS="-O2 -march=x86-64 -mtune=generic" PYINSTALLER_COMPILE_BOOTLOADER=1 \
-      "${PIP[@]}" --no-binary pyinstaller pyinstaller || {
-        echo "WARN: source build failed, falling back to the prebuilt wheel" >&2
-        "${PIP[@]}" pyinstaller
-      }
+    # The workflow selects a portable python-build-standalone interpreter (3.11), so
+    # PyInstaller bundles an x86-64-baseline Python runtime instead of Ubuntu's
+    # runner-native (x86-64-v3) system Python.
+    "${PIP[@]}" pyinstaller
   fi
   ARGS=(--onefile --noconfirm --clean --distpath "$STAGE/pyi-dist" --workpath "$STAGE/pyi-work" --specpath "$STAGE/pyi-spec" --name "$NAME")
   # Forward non-nuitka extra args to PyInstaller.

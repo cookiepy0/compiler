@@ -43,4 +43,11 @@ else
   exit 1
 fi
 
+
+# Runner CRT objects advertise x86-64-v3 in .note.gnu.property; our code is built for
+# the baseline, so drop that note to let the artifacts run on any x86_64 machine.
+for f in $(find "$DIST" -type f); do
+  if file "$f" | grep -q ELF; then objcopy --remove-section .note.gnu.property "$f" 2>/dev/null || true; fi
+done
+
 finish

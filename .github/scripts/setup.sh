@@ -78,7 +78,7 @@ case "$LANG_ID" in
       echo "Installing Dart stable"
       curl -fsSL -o "$install_dir/dart.zip" https://storage.googleapis.com/dart-archive/channels/stable/release/latest/sdk/dartsdk-linux-x64-release.zip
       python3 -m zipfile -e "$install_dir/dart.zip" "$install_dir/"
-      chmod +x "$install_dir/dart-sdk/bin/"* "$install_dir/dart-sdk/bin/snapshots/"* 2>/dev/null || true
+      find "$install_dir/dart-sdk/bin" -type f -exec chmod +x {} + 2>/dev/null || true
       echo "$install_dir/dart-sdk/bin" >> "$GITHUB_PATH"
     fi
     "$install_dir/dart-sdk/bin/dart" --version 2>&1 || dart --version

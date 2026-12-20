@@ -177,7 +177,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
     let started = Instant::now();
     println!("  Waiting for the workflow run to be queued...");
     let mut run_id: Option<u64> = None;
-    while started.elapsed() < Duration::from_secs(90) {
+    while started.elapsed() < Duration::from_secs(240) {
         match gh.find_run(&branch, &build_id) {
             Ok(Some(run)) => { run_id = run.get("id").and_then(|i| i.as_u64()); if run_id.is_some() { break; } }
             Ok(None) => {}
@@ -187,7 +187,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
     }
     let Some(run_id) = run_id else {
         if !cfg.keep_remote_branch { let _ = gh.delete_branch(&branch); }
-        bail!("the workflow run did not appear within 90s. Check that Actions is enabled on https://github.com/{}/actions and that {} defines workflow_dispatch.", gh.repo, cfg.workflow);
+        bail!("the workflow run did not appear within 240s. Check that Actions is enabled on https://github.com/{}/actions and that {} defines workflow_dispatch.", gh.repo, cfg.workflow);
     };
     let run_url = format!("https://github.com/{}/actions/runs/{run_id}", gh.repo);
     let mut bstate = new_state("in_progress");

@@ -2,7 +2,7 @@
 # Swift adapter: Swift Package Manager release build; publishes executables.
 source .github/scripts/common.sh
 
-ARGS=(build -c release)
+ARGS=(build -c release --static-swift-stdlib)
 if [ -n "$TARGET" ]; then ARGS+=(--triple "$TARGET"); fi
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 echo "+ swift ${ARGS[*]}"
