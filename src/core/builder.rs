@@ -164,6 +164,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
         "profile": profile,
         "target": opts.target.clone().unwrap_or_default(),
         "extra_args": opts.extra_args.join("\n"),
+        "project_name": name,
     });
     if let Err(e) = uploader::dispatch(&gh, &cfg, &branch, &inputs) {
         if !cfg.keep_remote_branch { let _ = gh.delete_branch(&branch); }

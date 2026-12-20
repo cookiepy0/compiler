@@ -26,6 +26,11 @@ on:
         required: false
         type: string
         default: ""
+      project_name:
+        description: Project name (used for output file names)
+        required: false
+        type: string
+        default: "app"
 
 run-name: "Compiler Lite ${{ inputs.build_id }}"
 
@@ -41,3 +46,4 @@ jobs:
       profile: ${{ inputs.profile }}
       target: ${{ inputs.target }}
       extra_args: ${{ inputs.extra_args }}
+      project_name: ${{ inputs.project_name }}

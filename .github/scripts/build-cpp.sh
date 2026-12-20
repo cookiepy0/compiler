@@ -9,13 +9,13 @@ if extra_has "clang"; then
 elif extra_has "g++"; then
   CXX_BIN="g++"
 fi
-export CXX="$CXX_BIN"
+export CXX="$CXX_BIN -march=x86-64 -mtune=generic"
 
 if [ -f CMakeLists.txt ]; then
   echo "==> C++ / CMake with $CXX_BIN"
-  ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$CXX_BIN")
+  ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$CXX_BIN" "-DCMAKE_CXX_FLAGS=-march=x86-64 -mtune=generic")
   if [ -n "$TARGET" ]; then
-    ARGS+=(-DCMAKE_CXX_FLAGS="--target=$TARGET")
+    ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$CXX_BIN" "-DCMAKE_CXX_FLAGS=--target=$TARGET")
   fi
   cmake "${ARGS[@]}"
   cmake --build build -j "$(nproc)"

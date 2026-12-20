@@ -21,6 +21,10 @@ on:
         required: false
         type: string
         default: ""
+      project_name:
+        required: false
+        type: string
+        default: "app"
 
 permissions:
   contents: read
@@ -37,6 +41,7 @@ jobs:
       TARGET: ${{ inputs.target }}
       EXTRA_ARGS: ${{ inputs.extra_args }}
       BUILD_ID: ${{ inputs.build_id }}
+      PROJECT_NAME: ${{ inputs.project_name }}
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
@@ -53,6 +58,7 @@ jobs:
           [[ "$PROFILE" =~ ^[A-Za-z0-9_.-]{1,32}$ ]] || { echo "invalid profile"; exit 1; }
           [[ -z "$TARGET" || "$TARGET" =~ ^[A-Za-z0-9_./-]{1,64}$ ]] || { echo "invalid target"; exit 1; }
           [ -f ".github/scripts/build-${LANG_INPUT}.sh" ] || { echo "no adapter script for language: $LANG_INPUT"; exit 1; }
+          [[ "$PROJECT_NAME" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || { echo "invalid project_name"; exit 1; }
 
       - name: Set up toolchains
         shell: bash

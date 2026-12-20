@@ -4,7 +4,7 @@ use std::process::Command as ProcessCommand;
 
 use crate::adapters;
 use crate::core::builder::{self, BuildOptions};
-use crate::core::config::{config_dir, state_dir, Config};
+use crate::core::config::{state_dir, Config};
 use crate::core::downloader;
 use crate::core::github::GitHub;
 use crate::core::state::State;

@@ -9,13 +9,15 @@ if extra_has "clang"; then
 elif extra_has "gcc"; then
   CC_BIN="gcc"
 fi
-export CC="$CC_BIN"
+# GitHib runners default to x86-64-v3 codegen; compile for the baseline so artifacts
+# run on any x86_64 Arch machine. Override with CC/CXX in --extra-arg if needed.
+export CC="$CC_BIN -march=x86-64 -mtune=generic"
 
 if [ -f CMakeLists.txt ]; then
   echo "==> C / CMake with $CC_BIN"
-  ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="$CC_BIN")
+  ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="$CC_BIN" "-DCMAKE_C_FLAGS=-march=x86-64 -mtune=generic")
   if [ -n "$TARGET" ]; then
-    ARGS+=(-DCMAKE_C_FLAGS="--target=$TARGET")
+    ARGS=(-S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="$CC_BIN" "-DCMAKE_C_FLAGS=--target=$TARGET")
   fi
   cmake "${ARGS[@]}"
   cmake --build build -j "$(nproc)"

@@ -1,0 +1,9 @@
+{
+  "name": "cookiepy0/php-hello",
+  "description": "Compiler Lite PHP fixture",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.0"
+  }
+}
