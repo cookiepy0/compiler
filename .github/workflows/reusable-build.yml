@@ -1,0 +1,188 @@
+name: Compiler Lite reusable build
+
+on:
+  workflow_call:
+    inputs:
+      build_id:
+        required: true
+        type: string
+      language:
+        required: true
+        type: string
+      profile:
+        required: false
+        type: string
+        default: debug
+      target:
+        required: false
+        type: string
+        default: ""
+      extra_args:
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      LANG_INPUT: ${{ inputs.language }}
+      PROFILE: ${{ inputs.profile }}
+      TARGET: ${{ inputs.target }}
+      EXTRA_ARGS: ${{ inputs.extra_args }}
+      BUILD_ID: ${{ inputs.build_id }}
+      COMPILER_DIST: ${{ runner.temp }}/compiler-dist
+    steps:
+      - name: Validate inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_ID" =~ ^[A-Za-z0-9_-]{4,64}$ ]] || { echo "invalid build_id"; exit 1; }
+          [[ "$LANG_INPUT" =~ ^[a-z][a-z0-9_]{1,20}$ ]] || { echo "invalid language"; exit 1; }
+          [[ "$PROFILE" =~ ^[A-Za-z0-9_.-]{1,32}$ ]] || { echo "invalid profile"; exit 1; }
+          [[ -z "$TARGET" || "$TARGET" =~ ^[A-Za-z0-9_./-]{1,64}$ ]] || { echo "invalid target"; exit 1; }
+          [ -f ".github/scripts/build-${LANG_INPUT}.sh" ] || { echo "no adapter script for language: $LANG_INPUT"; exit 1; }
+
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up toolchains
+        shell: bash
+        env:
+          LANGUAGE: ${{ inputs.language }}
+        run: bash .github/scripts/setup.sh "$LANGUAGE"
+
+      # ---- Dependency caches (native GitHub Actions cache, keyed per language + lockfile) ----
+      - name: Cache Cargo
+        if: inputs.language == 'rust'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Cache pip
+        if: inputs.language == 'python'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('**/requirements*.txt', '**/pyproject.toml') }}
+          restore-keys: pip-${{ runner.os }}-
+
+      - name: Cache npm
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json', '**/package.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Cache Maven
+        if: inputs.language == 'java' && hashFiles('**/pom.xml') != ''
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+
+      - name: Cache Gradle
+        if: (inputs.language == 'java' || inputs.language == 'kotlin') && hashFiles('**/build.gradle', '**/build.gradle.kts') != ''
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/build.gradle', '**/build.gradle.kts', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Cache Go
+        if: inputs.language == 'go'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('**/go.sum') }}
+          restore-keys: go-${{ runner.os }}-
+
+      - name: Cache NuGet
+        if: inputs.language == 'csharp'
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/packages.lock.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Cache Composer
+        if: inputs.language == 'php'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache pub
+        if: inputs.language == 'dart'
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Cache RubyGems
+        if: inputs.language == 'ruby'
+        uses: actions/cache@v4
+        with:
+          path: vendor/bundle
+          key: bundler-${{ runner.os }}-${{ hashFiles('**/Gemfile.lock') }}
+          restore-keys: bundler-${{ runner.os }}-
+
+      - name: Cache Zig
+        if: inputs.language == 'zig'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/zig
+          key: zig-${{ runner.os }}-${{ hashFiles('**/build.zig.zon') }}
+          restore-keys: zig-${{ runner.os }}-
+
+      - name: Cache SwiftPM
+        if: inputs.language == 'swift'
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build/checkouts
+            .build/repositories
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('**/Package.resolved') }}
+          restore-keys: swiftpm-${{ runner.os }}-
+
+      - name: Build remotely
+        shell: bash
+        env:
+          LANGUAGE: ${{ inputs.language }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$COMPILER_DIST"
+          bash ".github/scripts/build-${LANGUAGE}.sh"
+          echo "--- Artifact manifest ---"
+          cat "$COMPILER_DIST/MANIFEST.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-build-${{ inputs.build_id }}
+          path: ${{ runner.temp }}/compiler-dist
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 6

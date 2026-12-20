@@ -1,0 +1,9 @@
+{
+  "name": "js-hello",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "build": "node -e \"require('fs').mkdirSync('dist',{recursive:true});require('fs').copyFileSync('index.js','dist/index.js')\""
+  }
+}

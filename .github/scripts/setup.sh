@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Toolchain preparation per language, executed before caches are restored.
+# Most toolchains are preinstalled on ubuntu-latest; this installs the rest.
+set -euo pipefail
+LANG_ID="${1:?language id required}"
+
+need_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+install_dir="$RUNNER_TOOL_CACHE/compiler-tools"
+mkdir -p "$install_dir"
+
+case "$LANG_ID" in
+  rust)
+    need_cmd cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+    cargo --version && rustc --version
+    ;;
+  c|cpp)
+    need_cmd gcc || true
+    need_cmd cmake || true
+    need_cmd make || true
+    gcc --version | head -1; (g++ --version | head -1) || true
+    (cmake --version | head -1) || true
+    ;;
+  python)
+    python3 --version || true
+    python3 -m pip --version || true
+    ;;
+  java)
+    need_cmd java || true
+    need_cmd mvn || true
+    need_cmd gradle || true
+    java -version 2>&1 | head -1 || true
+    ;;
+  kotlin)
+    need_cmd java || true
+    if [ -f "$GITHUB_WORKSPACE/build.gradle" ] || [ -f "$GITHUB_WORKSPACE/build.gradle.kts" ]; then
+      echo "Gradle project; using wrapper or system gradle"
+    elif ! need_cmd kotlinc; then
+      echo "Installing Kotlin compiler 2.0.21"
+      curl -fsSL -o "$install_dir/kotlin.zip" https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+      python3 -m zipfile -e "$install_dir/kotlin.zip" "$install_dir/"
+      chmod +x "$install_dir/kotlinc/bin/"*
+      echo "$install_dir/kotlinc/bin" >> "$GITHUB_PATH"
+    fi
+    ;;
+  javascript|typescript)
+    node --version && npm --version
+    ;;
+  go)
+    need_cmd go || true
+    go version || true
+    ;;
+  csharp)
+    need_cmd dotnet || {
+      curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$install_dir/dotnet-install.sh"
+      bash "$install_dir/dotnet-install.sh" --channel LTS --install-dir "$install_dir/dotnet"
+      echo "$install_dir/dotnet" >> "$GITHUB_PATH"
+      echo "$install_dir/dotnet/tools" >> "$GITHUB_PATH"
+    }
+    dotnet --version || "$install_dir/dotnet/dotnet" --version
+    ;;
+  swift)
+    need_cmd swift || { echo "ERROR: Swift is not available on this runner image" >&2; exit 1; }
+    swift --version | head -1
+    ;;
+  zig)
+    if ! need_cmd zig; then
+      echo "Installing Zig 0.13.0"
+      curl -fsSL -o "$install_dir/zig.tar.xz" https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz
+      tar -xJf "$install_dir/zig.tar.xz" -C "$install_dir"
+      ln -sf "$install_dir/zig-linux-x86_64-0.13.0/zig" "$install_dir/zig-bin"
+      echo "$install_dir/zig-linux-x86_64-0.13.0" >> "$GITHUB_PATH"
+    fi
+    "$install_dir/zig-linux-x86_64-0.13.0/zig" version 2>/dev/null || zig version
+    ;;
+  dart)
+    if ! need_cmd dart; then
+      echo "Installing Dart stable"
+      curl -fsSL -o "$install_dir/dart.zip" https://storage.googleapis.com/dart-archive/channels/stable/release/latest/sdk/dartsdk-linux-x64-release.zip
+      python3 -m zipfile -e "$install_dir/dart.zip" "$install_dir/"
+      echo "$install_dir/dart-sdk/bin" >> "$GITHUB_PATH"
+    fi
+    "$install_dir/dart-sdk/bin/dart" --version 2>&1 || dart --version
+    ;;
+  php)
+    need_cmd php || { echo "ERROR: PHP is not available" >&2; exit 1; }
+    if ! need_cmd composer; then
+      curl -fsSL https://getcomposer.org/installer -o "$install_dir/composer-setup.php"
+      php "$install_dir/composer-setup.php" --install-dir="$install_dir" --filename=composer
+      echo "$install_dir" >> "$GITHUB_PATH"
+    fi
+    php --version | head -1
+    ;;
+  ruby)
+    need_cmd ruby || true
+    need_cmd bundle || true
+    ruby --version || true
+    ;;
+  *)
+    echo "ERROR: no toolchain setup defined for language '$LANG_ID'" >&2
+    exit 1
+    ;;
+esac

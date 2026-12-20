@@ -1,0 +1,27 @@
+[package]
+name = "compiler"
+version = "0.1.0"
+edition = "2021"
+description = "Compiler Lite - remote compilation on GitHub Actions from a lightweight CLI"
+license = "MIT"
+repository = "https://github.com/cookiepy0/compiler"
+default-run = "compiler"
+
+[[bin]]
+name = "compiler"
+path = "src/main.rs"
+
+# Dependencies are intentionally minimal: all GitHub traffic (API, logs, artifacts)
+# goes through the already-authenticated `gh` CLI, so no HTTP/TLS stack is linked.
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"
