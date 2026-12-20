@@ -22,7 +22,22 @@ case "$LANG_ID" in
     (cmake --version | head -1) || true
     ;;
   python)
-    python3 --version || true
+    # Use python-build-standalone's baseline x86_64 interpreter: Ubuntu's system Python
+    # and GitHub's toolcache Python are compiled for x86-64-v3, which produces PyInstaller
+    # artifacts that crash with "CPU ISA level is lower than required" on older x86_64 CPUs.
+    PY_VER="3.11.18"
+    PY_DIR="${RUNNER_TOOL_CACHE:-$HOME/.cache}/compiler-python-$PY_VER"
+    if [ ! -x "$PY_DIR/python/bin/python3.11" ]; then
+      URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-${PY_VER}%2B20261215-x86_64-unknown-linux-gnu-install_only.tar.gz"
+      echo "==> Installing portable Python $PY_VER"
+      rm -rf "$PY_DIR" && mkdir -p "$PY_DIR"
+      curl -fsSL --retry 3 "$URL" -o "$PY_DIR/python.tar.gz"
+      tar xzf "$PY_DIR/python.tar.gz" -C "$PY_DIR"
+      rm -f "$PY_DIR/python.tar.gz"
+    fi
+    echo "$PY_DIR/python/bin" >> "$GITHUB_PATH"
+    export PATH="$PY_DIR/python/bin:$PATH"
+    python3 --version
     python3 -m pip --version || true
     ;;
   java)
