@@ -106,9 +106,12 @@ impl GitHub {
         let v = self.get(&format!("repos/{}/actions/runs?event=workflow_dispatch&branch={branch}&per_page=30", self.repo))?;
         let runs = v.get("workflow_runs").and_then(|r| r.as_array()).cloned().unwrap_or_default();
         Ok(runs.into_iter().find(|r| {
+            // Queued runs may not have their display title populated yet, so match the
+            // temporary branch first and fall back to the title/name.
+            let head = r.get("head_branch").and_then(|t| t.as_str()).unwrap_or("");
             let title = r.get("display_title").and_then(|t| t.as_str()).unwrap_or("");
             let name = r.get("name").and_then(|t| t.as_str()).unwrap_or("");
-            title.contains(build_id) || name.contains(build_id)
+            head == branch || title.contains(build_id) || name.contains(build_id)
         }))
     }
 
