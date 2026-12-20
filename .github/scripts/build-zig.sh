@@ -9,7 +9,12 @@ if extra_has "ReleaseSmall"; then OPT="ReleaseSmall"; fi
 if extra_has "Debug"; then OPT="Debug"; fi
 
 ARGS=(build "-Doptimize=$OPT")
-if [ -n "$TARGET" ]; then ARGS+=("-Dtarget=$TARGET"); fi
+if [ -n "$TARGET" ]; then
+  ARGS+=("-Dtarget=$TARGET")
+else
+  # Do not emit runner-native (x86-64-v3) instructions; keep artifacts portable.
+  ARGS+=("-Dcpu=baseline")
+fi
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 echo "+ zig ${ARGS[*]}"
 zig "${ARGS[@]}"
