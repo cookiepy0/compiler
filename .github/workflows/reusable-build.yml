@@ -71,7 +71,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: false
 
       # ---- Dependency caches (native GitHub Actions cache, keyed per language + lockfile) ----
       - name: Cache Cargo
