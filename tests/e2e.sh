@@ -27,7 +27,7 @@ SPECS=(
   "go-hello|go|go-hello|"
   "csharp-hello|csharp|app/csharp-hello.dll|"
   "kotlin-hello|kotlin|kotlin-hello.jar|"
-  "kotlin-gradle|kotlin|kotlin-gradle-0.1.0.jar|"
+  "kotlin-gradle|kotlin|libs/kotlin-gradle-0.1.0.jar|"
   "swift-hello|swift|swift-hello|"
   "zig-hello|zig|bin/zig-hello|"
   "dart-hello|dart|dart-hello|"
@@ -47,7 +47,7 @@ for spec in "${SPECS[@]}"; do
   log="$WORK/$fixture.log"
   echo "===== $fixture ($lang) ====="
   # shellcheck disable=SC2086
-  if (cd "$proj" && COMPILER_STATE_DIR="$WORK/state-$fixture" compiler build . --release --language "$lang" $extra --output "$out") >"$log" 2>&1; then
+  if (cd "$proj" && COMPILER_STATE_DIR="$WORK/state-$fixture" compiler build . --release --language "$lang" --output "$out" $extra) >"$log" 2>&1; then
     ok=1
     for rel in $expected; do
       if [ ! -e "$out/$rel" ]; then echo "  MISSING expected artifact: $rel"; ok=0; fi

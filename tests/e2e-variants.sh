@@ -31,7 +31,7 @@ for spec in "${SPECS[@]}"; do
   log="$WORK/$label.log"
   echo "===== $label ($fixture, $lang) ====="
   # shellcheck disable=SC2086
-  if (cd "$proj" && COMPILER_STATE_DIR="$WORK/state-$label" compiler build . --release --language "$lang" $extra --output "$out") >"$log" 2>&1; then
+  if (cd "$proj" && COMPILER_STATE_DIR="$WORK/state-$label" compiler build . --release --language "$lang" --output "$out" $extra) >"$log" 2>&1; then
     ok=1
     for rel in $expected; do
       if [ ! -e "$out/$rel" ]; then echo "  MISSING expected artifact: $rel"; ok=0; fi
