@@ -1,13 +1,13 @@
 use anyhow::{anyhow, bail, Context, Result};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::Command as ProcessCommand;
 
 use crate::adapters;
 use crate::core::builder::{self, BuildOptions};
-use crate::core::config::{config_dir, Config};
+use crate::core::config::{config_dir, state_dir, Config};
 use crate::core::downloader;
 use crate::core::github::GitHub;
-use crate::core::state::{state_dir, State};
+use crate::core::state::State;
 
 #[derive(Debug, Default)]
 pub struct Cli {
@@ -527,7 +527,7 @@ fn proxy_status() -> Result<()> {
     println!("  PATH now:  {}", if in_path { "includes proxy dir" } else { "does not include proxy dir (open a new shell)" });
     println!("  Shell rc:  {}", if in_rc { "configured" } else { "not configured" });
     if in_path && installed {
-        match Command::new("cargo").arg("--version").output() {
+        match ProcessCommand::new("cargo").arg("--version").output() {
             Ok(o) => println!("  cargo:     {} (shim active)", String::from_utf8_lossy(&o.stdout).trim()),
             Err(e) => println!("  cargo:     unavailable ({e})"),
         }
@@ -547,7 +547,7 @@ fn proxy_exec(tool: &str, args: &[String]) -> Result<()> {
 fn fallback_cargo(args: &[String], reason: &str) -> Result<()> {
     eprintln!("compiler proxy: {reason}; delegating to local cargo.");
     let real = find_real_cargo()?;
-    let status = Command::new(real).arg("build").args(args).status().context("running local cargo")?;
+    let status = ProcessCommand::new(real).arg("build").args(args).status().context("running local cargo")?;
     if !status.success() { std::process::exit(status.code().unwrap_or(1)); }
     Ok(())
 }
