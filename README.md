@@ -154,8 +154,9 @@ Each adapter runs real tools in the remote workflow and fails when no artifact i
 Languages without a compilation step (JavaScript, PHP, Ruby) are packaged/transpiled, not pretended to be compiled.
 Native artifacts are built for portable baseline x86-64 where the toolchain allows it (C/C++ with
 `-march=x86-64`, Zig with `-Dcpu=baseline`, Swift with a static stdlib, Rust/Go defaults, and a
-baseline python-build-standalone runtime for PyInstaller), so they run on x86-64 machines older than
-the GitHub runner CPU.
+baseline python-build-standalone runtime for PyInstaller and Nuitka), so they run on x86-64 machines
+older than the GitHub runner CPU. Nuitka builds strip the conservative `x86-64-v3` ISA note from the
+inner onefile executable as well as the final artifact.
 
 Ambiguous projects print the alternatives and accept `--language`. Adding an adapter requires a new
 `src/adapters/<id>.rs`, one registry entry and `.github/scripts/build-<id>.sh`; the core stays untouched.
@@ -218,8 +219,13 @@ for the end-to-end matrix and the exact commands used.
 
 - End-to-end verification depends on the GitHub account having Actions enabled and the infrastructure
   repository containing the workflows on its default branch.
-- Cross-compilation is implemented for Rust and Go; C/C++ cross toolchains, Swift cross builds and
-  .NET RIDs are limited (documented in `docs/INTEGRATIONS.md`).
+- Cross-compilation is implemented and validated for Rust (`aarch64-unknown-linux-gnu`,
+  `x86_64-unknown-linux-musl`) and Go (`--target linux/arm64`). C/C++ cross toolchains and Swift cross
+  builds are not implemented.
+- `--target` is not mapped for .NET; pass a RID with `-- -r <rid>`. `linux-x64` execution and the
+  `linux-arm64` artifact were verified, but the arm64 apphost was not executed on arm64 hardware.
+- Maven/Gradle wrapper scripts (`./mvnw`, `./gradlew`) and C# RIDs other than `linux-x64`/`linux-arm64`
+  were not exercised end-to-end (see `docs/TESTING.md`).
 - Artifact retention follows the repository/plan limits (7 days for build artifacts here).
 - Only Linux runners are used by default; the workflows can be extended with a `runs-on` input.
 - The Cargo proxy intercepts `cargo build` only; it is intentionally not a universal compiler wrapper.
