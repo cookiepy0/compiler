@@ -1,0 +1,72 @@
+name: ARM64 native execution validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arm64-smoke:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build fixtures with the adapter scripts and execute the ARM64 artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_case() {
+            local fixture="$1" lang="$2" extra="${3:-}"
+            echo "===== ARM64: $fixture ($lang) ====="
+            local work="$RUNNER_TEMP/arm-$fixture"
+            rm -rf "$work"
+            mkdir -p "$work" "$work/dist"
+            cp -a "tests/fixtures/$fixture/." "$work/"
+            cp -a .github "$work/.github"
+            local gp="$work/github-path"; : > "$gp"
+            (
+              cd "$work"
+              export GITHUB_WORKSPACE="$work"
+              export COMPILER_DIST="$work/dist"
+              export GITHUB_PATH="$gp"
+              export PROFILE=release
+              export TARGET=""
+              export EXTRA_ARGS="$extra"
+              export PROJECT_NAME="$fixture"
+              bash .github/scripts/setup.sh "$lang"
+              while IFS= read -r p; do [ -n "$p" ] && PATH="$p:$PATH"; done < "$gp"
+              export PATH
+              bash ".github/scripts/build-$lang.sh"
+            )
+            local dotnet_bin=""
+            dotnet_bin="$(command -v dotnet || true)"
+            if [ -z "$dotnet_bin" ]; then
+              while IFS= read -r p; do
+                if [ -x "$p/dotnet" ]; then dotnet_bin="$p/dotnet"; break; fi
+              done < "$gp"
+            fi
+            if [ -n "$dotnet_bin" ]; then
+              export DOTNET_ROOT="$(dirname "$(readlink -f "$dotnet_bin")")"
+              export PATH="$(dirname "$dotnet_bin"):$PATH"
+            fi
+            case "$fixture" in
+              csharp-hello) (cd "$work" && ./dist/app/csharp-hello) ;;
+              *) "$work/dist/$fixture" ;;
+            esac
+            echo "  executed OK on $(uname -m)"
+          }
+
+          run_case rust-hello rust
+          run_case c-hello c
+          run_case c-cmake c
+          run_case cpp-make cpp
+          run_case cpp-cmake cpp
+          run_case go-hello go
+          run_case swift-hello swift
+          run_case bun-hello bun
+          run_case csharp-hello csharp $'-r\nlinux-arm64\n--self-contained\nfalse'
