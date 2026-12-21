@@ -10,31 +10,49 @@ install_dir="$RUNNER_TOOL_CACHE/compiler-tools"
 mkdir -p "$install_dir"
 HOST_ARCH="$(uname -m)"
 
-ensure_aarch64_musl_cross() {
-  # musl.cc is not reliably reachable from GitHub-hosted runners; Zig ships a
-  # self-contained aarch64-linux-musl libc and cross linker, wrapped under the
-  # conventional aarch64-linux-musl-{gcc,g++} names used by the build scripts.
-  local zig_arch="x86_64"
-  [ "$HOST_ARCH" = "aarch64" ] && zig_arch="aarch64"
-  local zig_dir="$install_dir/zig-linux-${zig_arch}-0.13.0"
-  local zig_bin="$zig_dir/zig"
-  if [ ! -x "$zig_bin" ]; then
-    echo "==> Installing Zig 0.13.0 ($zig_arch) for aarch64-linux-musl cross builds"
-    curl -fsSL --retry 3 -o "$install_dir/zig.tar.xz" "https://ziglang.org/download/0.13.0/zig-linux-${zig_arch}-0.13.0.tar.xz"
+ZIG_ARCH="x86_64"
+[ "$HOST_ARCH" = "aarch64" ] && ZIG_ARCH="aarch64"
+ZIG_DIR="$install_dir/zig-linux-${ZIG_ARCH}-0.13.0"
+ZIG_BIN="$ZIG_DIR/zig"
+
+# musl.cc is not reliably reachable from GitHub-hosted runners, and Ubuntu's
+# musl-tools package can be built for x86-64-v3. Zig ships self-contained musl
+# libc and a cross linker, wrapped under the conventional compiler names used
+# by the C/C++ build scripts.
+ensure_zig() {
+  if [ ! -x "$ZIG_BIN" ]; then
+    echo "==> Installing Zig 0.13.0 ($ZIG_ARCH) for musl cross builds"
+    curl -fsSL --retry 3 -o "$install_dir/zig.tar.xz" "https://ziglang.org/download/0.13.0/zig-linux-${ZIG_ARCH}-0.13.0.tar.xz"
     tar -xJf "$install_dir/zig.tar.xz" -C "$install_dir"
     rm -f "$install_dir/zig.tar.xz"
   fi
+}
+
+ensure_aarch64_musl_cross() {
+  ensure_zig
   local wrappers="$install_dir/aarch64-linux-musl-cross/bin"
   mkdir -p "$wrappers"
   cat > "$wrappers/aarch64-linux-musl-gcc" <<EOF
 #!/usr/bin/env bash
-exec "$zig_bin" cc -target aarch64-linux-musl "\$@"
+exec "$ZIG_BIN" cc -target aarch64-linux-musl "\$@"
 EOF
   cat > "$wrappers/aarch64-linux-musl-g++" <<EOF
 #!/usr/bin/env bash
-exec "$zig_bin" c++ -target aarch64-linux-musl "\$@"
+exec "$ZIG_BIN" c++ -target aarch64-linux-musl "\$@"
 EOF
   chmod +x "$wrappers/aarch64-linux-musl-gcc" "$wrappers/aarch64-linux-musl-g++"
+  echo "$wrappers" >> "$GITHUB_PATH"
+}
+
+ensure_x86_64_musl_cross() {
+  ensure_zig
+  local wrappers="$install_dir/x86_64-linux-musl-cross/bin"
+  mkdir -p "$wrappers"
+  cat > "$wrappers/musl-gcc" <<EOF
+#!/usr/bin/env bash
+exec "$ZIG_BIN" cc -target x86_64-linux-musl "\$@"
+EOF
+  chmod +x "$wrappers/musl-gcc"
   echo "$wrappers" >> "$GITHUB_PATH"
 }
 
@@ -55,9 +73,7 @@ case "$LANG_ID" in
           sudo apt-get install -y -qq gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
           ;;
         *x86_64*musl*)
-          echo "==> Installing musl-tools"
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq musl-tools
+          ensure_x86_64_musl_cross
           ;;
         *aarch64*musl*)
           ensure_aarch64_musl_cross
