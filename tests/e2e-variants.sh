@@ -18,6 +18,8 @@ SPECS=(
   "python-nuitka-deps|python-nuitka-deps|python|python-nuitka-deps|-- nuitka"
   "c-cross-aarch64|c-hello|c|c-hello|--target aarch64-linux-gnu"
   "c-cmake-cross-aarch64|c-cmake|c|c-hello|--target aarch64-linux-gnu"
+  "c-cross-aarch64-musl|c-hello|c|c-hello|--target aarch64-linux-musl"
+  "cpp-cross-aarch64-musl|cpp-make|cpp|cpp-hello|--target aarch64-linux-musl"
   "cpp-cross-aarch64|cpp-make|cpp|cpp-hello|--target aarch64-linux-gnu"
   "cpp-cmake-cross-aarch64|cpp-cmake|cpp|cpp-hello|--target aarch64-linux-gnu"
   "rust-cross-arm64-musl|rust-hello|rust|rust-hello|--target aarch64-unknown-linux-musl"
