@@ -16,7 +16,7 @@ case "$TARGET" in
   aarch64-linux-musl|aarch64-unknown-linux-musl)
     CROSS_PREFIX="aarch64-linux-musl"; BASELINE_FLAGS="-static" ;;
   x86_64-linux-musl|x86_64-unknown-linux-musl)
-    CROSS_PREFIX="musl"; BASELINE_FLAGS="$NATIVE_BASELINE -static" ;;
+    CROSS_PREFIX="musl"; BASELINE_FLAGS="-static" ;;
   *)
     echo "ERROR: unsupported C target '$TARGET' (supported: aarch64-linux-gnu, aarch64-linux-musl, x86_64-linux-musl)" >&2
     exit 1 ;;
