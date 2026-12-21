@@ -6,7 +6,7 @@ A small personal CLI for Arch Linux (x86_64) that turns GitHub's runners into yo
 ```text
 $ compiler build . --release
 
-Compiler Lite v0.1.0
+Compiler Lite v0.2.0
 
 Project:      orbita-brasil
 Language:     Rust (rust)
@@ -54,7 +54,7 @@ Or download the prebuilt binary from this repository's GitHub release (built by 
 
 ```bash
 mkdir -p ~/.local/bin
-gh release download v0.1.0 --repo cookiepy0/compiler --pattern compiler-linux-x86_64 --dir /tmp/compiler-cli
+gh release download v0.2.0 --repo cookiepy0/compiler --pattern compiler-linux-x86_64 --dir /tmp/compiler-cli
 install -Dm755 /tmp/compiler-cli/compiler-linux-x86_64 ~/.local/bin/compiler
 ```
 
@@ -95,6 +95,7 @@ compiler build ~/projects/orbita-brasil   # any directory
 compiler build . --language rust          # force an adapter
 compiler build . --release                # release profile
 compiler build . --target aarch64-unknown-linux-gnu
+compiler build . --runner ubuntu-24.04-arm # build natively on an ARM64 runner
 compiler build . -- --features foo        # extra args forwarded to the build tool
 
 compiler status      # live status of the last build (queries GitHub)
@@ -138,9 +139,10 @@ Nothing else is needed; the `gh` session is reused for API calls, logs and artif
 | `c` | C | GCC or Clang, CMake, Make | `CMakeLists.txt`, `Makefile`, `*.c` |
 | `cpp` | C++ | G++ or Clang++, CMake, Make | `CMakeLists.txt`, `Makefile`, `*.cpp`, `*.cc` |
 | `python` | Python | PyInstaller (default), Nuitka (`-- nuitka`) | `pyproject.toml`, `requirements.txt`, `*.py` |
-| `java` | Java | Maven, Gradle | `pom.xml`, `build.gradle` + `*.java` |
+| `java` | Java | Maven (wrapper `./mvnw` preferred), Gradle (wrapper `./gradlew` preferred) | `pom.xml`, `build.gradle` + `*.java` |
 | `javascript` | JavaScript | Node.js, npm (`npm run build`, `npm pack`) | `package.json`, `*.js` |
 | `typescript` | TypeScript | `tsc`, npm (`npm pack`) | `tsconfig.json`, `*.ts` |
+| `bun` | Bun | `bun install`, `bun run build` when defined, standalone `bun build --compile` | `bun.lock`, `bun.lockb`, `bunfig.toml`, `*.bun.ts` |
 | `go` | Go | `go build` (cross-compiles via `--target linux/arm64`) | `go.mod` |
 | `csharp` | C# | .NET CLI (`dotnet publish`) | `*.csproj`, `*.sln` |
 | `kotlin` | Kotlin | Gradle, or `kotlinc` fallback | `build.gradle.kts`, `*.kt` |
@@ -156,7 +158,29 @@ Native artifacts are built for portable baseline x86-64 where the toolchain allo
 `-march=x86-64`, Zig with `-Dcpu=baseline`, Swift with a static stdlib, Rust/Go defaults, and a
 baseline python-build-standalone runtime for PyInstaller and Nuitka), so they run on x86-64 machines
 older than the GitHub runner CPU. Nuitka builds strip the conservative `x86-64-v3` ISA note from the
-inner onefile executable as well as the final artifact.
+inner onefile executable as well as the final artifact. **Bun is the exception:** Bun's x86-64 runtime
+requires SSE4.2 (Nehalem or newer); `-baseline` packages are aliases of the same binary, so a Bun
+executable cannot run on pre-Nehalem CPUs such as Core 2/Pentium E5300. ARM64 builds work on those
+CPUs and are validated under QEMU and on a native ARM runner.
+
+### Cross-compilation and runner selection
+
+`--target` supports:
+
+| Language | Targets / aliases | Notes |
+|----------|-------------------|-------|
+| Rust | `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | GNU cross linker via `gcc-aarch64-linux-gnu`; musl targets link with rustup's bundled `rust-lld` |
+| C | `aarch64-linux-gnu` (aliases `arm64`, `linux/arm64`), `aarch64-linux-musl`, `x86_64-linux-musl` | Make and CMake; musl builds static |
+| C++ | `aarch64-linux-gnu`, `aarch64-linux-musl` | Make and CMake; `x86_64-linux-musl` is explicitly rejected |
+| Swift | `aarch64-unknown-linux-musl`, `x86_64-unknown-linux-musl` | Official Static Linux SDK matching the runner's Swift version, checksum verified |
+| Go | `linux/arm64` | `GOOS`/`GOARCH` cross build |
+| Bun | `linux/arm64`, `x86_64-linux-musl`, `aarch64-linux-musl`, `win-x64`, `osx-arm64`, `osx-x64` | Bun's built-in `bun build --compile --target=...` |
+| C# / .NET | `linux-arm64`, `linux-x64`, `linux-musl-x64`, `linux-musl-arm64`, `win-x64`, `win-arm64`, `osx-arm64`, `osx-x64` (and triple/alias forms) | Mapped to `-r <rid>`; pass `-- --self-contained false` to match framework-dependent apphost |
+
+For a native build on ARM64 hardware (no emulation), pass `--runner ubuntu-24.04-arm` (or another
+GitHub runner label). The default remains `ubuntu-latest`, and the chosen runner is stored with the
+build state. `tests/e2e-variants.sh` builds the cross-target matrix; `.github/workflows/arm-smoke.yml`
+builds and executes the core fixtures natively on `ubuntu-24.04-arm`.
 
 Ambiguous projects print the alternatives and accept `--language`. Adding an adapter requires a new
 `src/adapters/<id>.rs`, one registry entry and `.github/scripts/build-<id>.sh`; the core stays untouched.
@@ -167,8 +191,9 @@ Ambiguous projects print the alternatives and accept `--language`. Adding an ada
 2. **Prepare** an orphan tree of the working tree (no `.git`, no credentials, no dependency/build dirs).
 3. **Upload** file blobs and dispatch `compiler.yml` on a temporary `compiler-builds/<id>` ref.
    Workflow and build scripts always come from the infrastructure repository's default branch, never from the uploaded project.
-4. **Compile** in an isolated `ubuntu-latest` runner using the reusable workflow `reusable-build.yml`
-   with dependency caches (`actions/cache`) keyed by language, OS and lockfiles.
+4. **Compile** in an isolated runner (`ubuntu-latest` by default, or `--runner <label>`) using the
+   reusable workflow `reusable-build.yml` with dependency caches (`actions/cache`) keyed by language,
+   OS and lockfiles.
 5. **Download** the artifact with `gh run download`, verify `MANIFEST.sha256`, import into `./compiler-output/`,
    and delete the temporary remote branch.
 
@@ -208,10 +233,12 @@ Stored in `~/.config/compiler/config.json`:
 
 ## Tests and fixtures
 
-`tests/fixtures/` contains real projects for all 15 supported languages (Rust, C, C++, Python, Java,
-JavaScript, TypeScript, Go, C#, Kotlin, Swift, Zig, Dart, PHP and Ruby).
+`tests/fixtures/` contains real projects covering all 16 supported languages (Rust, C, C++, Python,
+Java, JavaScript, TypeScript, Bun, Go, C#, Kotlin, Swift, Zig, Dart, PHP and Ruby), including Maven
+and Gradle wrapper projects and a Nuitka project with third-party dependencies.
 `cargo test` covers SHA-256, path traversal protection, glob exclusions, sensitive-file filtering and collection.
-`tests/e2e.sh` builds every fixture remotely through GitHub Actions and checks the verified artifact.
+`tests/e2e.sh` builds every default fixture remotely through GitHub Actions and checks the verified artifact;
+`tests/e2e-variants.sh` covers Nuitka, Dart JS, cross-targets, wrappers, Bun and C# RIDs.
 The `CLI release` workflow runs the tests and builds the binary. See [docs/TESTING.md](docs/TESTING.md)
 for the end-to-end matrix and the exact commands used.
 
@@ -220,14 +247,21 @@ for the end-to-end matrix and the exact commands used.
 - End-to-end verification depends on the GitHub account having Actions enabled and the infrastructure
   repository containing the workflows on its default branch.
 - Cross-compilation is implemented and validated for Rust (`aarch64-unknown-linux-gnu`,
-  `x86_64-unknown-linux-musl`) and Go (`--target linux/arm64`). C/C++ cross toolchains and Swift cross
-  builds are not implemented.
-- `--target` is not mapped for .NET; pass a RID with `-- -r <rid>`. `linux-x64` execution and the
-  `linux-arm64` artifact were verified, but the arm64 apphost was not executed on arm64 hardware.
-- Maven/Gradle wrapper scripts (`./mvnw`, `./gradlew`) and C# RIDs other than `linux-x64`/`linux-arm64`
-  were not exercised end-to-end (see `docs/TESTING.md`).
+  `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`), Go (`linux/arm64`), C and C++
+  (`aarch64-linux-gnu`, plus `aarch64-linux-musl` for both and `x86_64-linux-musl` for C), Swift
+  (`aarch64-unknown-linux-musl`, `x86_64-unknown-linux-musl`), Bun (`linux/arm64`, etc.) and .NET
+  RIDs. C++ `x86_64-linux-musl` is rejected because no cross toolchain is installed.
+- Bun x86-64 executables require SSE4.2 (Nehalem or newer). They were built and SHA-256 verified on
+  GitHub Actions, and the ARM64 executable was executed locally under QEMU and natively on an ARM
+  runner; the x86-64 executable could not be executed on the Core 2 test host.
+- Cross-compiled C/C++/Rust/Swift/Go/Bun ARM64 artifacts were executed under `qemu-aarch64`; the C#
+  ARM64 apphost was executed under QEMU with the ARM64 .NET 8 runtime and natively in `arm-smoke.yml`.
+  `.NET` targets beyond the mapped RIDs are passed through unchanged.
+- `--runner` accepts any valid GitHub Actions runner label; only `ubuntu-latest` and
+  `ubuntu-24.04-arm` are validated here, and other hosts require compatible preinstalled toolchains.
+- Maven/Gradle wrapper scripts are preferred when present; the wrapper fixtures were built and their
+  JARs executed locally. Gradle wrappers download their own distribution at build time.
 - Artifact retention follows the repository/plan limits (7 days for build artifacts here).
-- Only Linux runners are used by default; the workflows can be extended with a `runs-on` input.
 - The Cargo proxy intercepts `cargo build` only; it is intentionally not a universal compiler wrapper.
 
 ## License

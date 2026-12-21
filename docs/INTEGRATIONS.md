@@ -15,9 +15,11 @@ is not.
 | G++ / Clang++ | No universal protocol | `compiler build . --language cpp -- CXX=clang++` | Supported through `compiler build` |
 | CMake | No remote compiler protocol | `compiler build . --language cpp` (CMake configure+build runs remotely) | Supported through `compiler build` |
 | Make | No remote compiler protocol | `compiler build . --language c` (Make runs remotely) | Supported through `compiler build` |
-| Maven / Gradle | No | `compiler build . --language java|kotlin` | Supported through `compiler build` |
+| Maven / Gradle | No remote compiler protocol | `compiler build . --language java|kotlin`; `./mvnw` and `./gradlew` are preferred when present | Supported through `compiler build` |
 | Go | No | `compiler build . --language go`, `--target linux/arm64` | Supported through `compiler build` |
-| .NET CLI | No | `compiler build . --language csharp`, extra `-- -r <rid>` | Supported through `compiler build` |
+| Bun | No | `compiler build . --language bun`, `--target linux/arm64` (or other Bun compile targets) | Supported through `compiler build` |
+| .NET CLI | No | `compiler build . --language csharp`, `--target <rid>` or `-- -r <rid>` | Supported through `compiler build` |
+| C/C++ cross toolchains | No | `compiler build . --language c|cpp --target aarch64-linux-gnu` (also `aarch64-linux-musl`; C `x86_64-linux-musl`) | Supported through `compiler build` |
 
 The proxy is never enabled implicitly. `compiler proxy disable` removes the shim and the PATH line from
 `~/.bashrc`/`~/.zshrc`; `COMPILER_PROXY_DISABLE=1` bypasses it for a single command. `compiler proxy status`
