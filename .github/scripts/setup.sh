@@ -11,13 +11,31 @@ mkdir -p "$install_dir"
 HOST_ARCH="$(uname -m)"
 
 ensure_aarch64_musl_cross() {
-  if [ ! -x "$install_dir/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" ]; then
-    echo "==> Installing aarch64-linux-musl cross toolchain"
-    curl -fsSL -o "$install_dir/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
-    tar xzf "$install_dir/aarch64-linux-musl-cross.tgz" -C "$install_dir"
-    rm -f "$install_dir/aarch64-linux-musl-cross.tgz"
+  # musl.cc is not reliably reachable from GitHub-hosted runners; Zig ships a
+  # self-contained aarch64-linux-musl libc and cross linker, wrapped under the
+  # conventional aarch64-linux-musl-{gcc,g++} names used by the build scripts.
+  local zig_arch="x86_64"
+  [ "$HOST_ARCH" = "aarch64" ] && zig_arch="aarch64"
+  local zig_dir="$install_dir/zig-linux-${zig_arch}-0.13.0"
+  local zig_bin="$zig_dir/zig"
+  if [ ! -x "$zig_bin" ]; then
+    echo "==> Installing Zig 0.13.0 ($zig_arch) for aarch64-linux-musl cross builds"
+    curl -fsSL --retry 3 -o "$install_dir/zig.tar.xz" "https://ziglang.org/download/0.13.0/zig-linux-${zig_arch}-0.13.0.tar.xz"
+    tar -xJf "$install_dir/zig.tar.xz" -C "$install_dir"
+    rm -f "$install_dir/zig.tar.xz"
   fi
-  echo "$install_dir/aarch64-linux-musl-cross/bin" >> "$GITHUB_PATH"
+  local wrappers="$install_dir/aarch64-linux-musl-cross/bin"
+  mkdir -p "$wrappers"
+  cat > "$wrappers/aarch64-linux-musl-gcc" <<EOF
+#!/usr/bin/env bash
+exec "$zig_bin" cc -target aarch64-linux-musl "\$@"
+EOF
+  cat > "$wrappers/aarch64-linux-musl-g++" <<EOF
+#!/usr/bin/env bash
+exec "$zig_bin" c++ -target aarch64-linux-musl "\$@"
+EOF
+  chmod +x "$wrappers/aarch64-linux-musl-gcc" "$wrappers/aarch64-linux-musl-g++"
+  echo "$wrappers" >> "$GITHUB_PATH"
 }
 
 case "$LANG_ID" in

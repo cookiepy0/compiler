@@ -19,6 +19,7 @@ SPECS=(
   "c-cross-aarch64|c-hello|c|c-hello|--target aarch64-linux-gnu"
   "c-cmake-cross-aarch64|c-cmake|c|c-hello|--target aarch64-linux-gnu"
   "c-cross-aarch64-musl|c-hello|c|c-hello|--target aarch64-linux-musl"
+  "c-cross-x86_64-musl|c-hello|c|c-hello|--target x86_64-linux-musl"
   "cpp-cross-aarch64-musl|cpp-make|cpp|cpp-hello|--target aarch64-linux-musl"
   "cpp-cross-aarch64|cpp-make|cpp|cpp-hello|--target aarch64-linux-gnu"
   "cpp-cmake-cross-aarch64|cpp-cmake|cpp|cpp-hello|--target aarch64-linux-gnu"
