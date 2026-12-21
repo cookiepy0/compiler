@@ -56,6 +56,8 @@ jobs:
             fi
             case "$fixture" in
               csharp-hello) (cd "$work" && ./dist/app/csharp-hello) ;;
+              c-cmake) "$work/dist/c-hello" ;;
+              cpp-cmake|cpp-make) "$work/dist/cpp-hello" ;;
               *) "$work/dist/$fixture" ;;
             esac
             echo "  executed OK on $(uname -m)"
