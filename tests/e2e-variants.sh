@@ -15,7 +15,21 @@ SPECS=(
   "rust-cross-aarch64|rust-hello|rust|rust-hello|--target aarch64-unknown-linux-gnu"
   "rust-cross-musl|rust-hello|rust|rust-hello|--target x86_64-unknown-linux-musl"
   "go-cross-arm64|go-hello|go|go-hello|--target linux/arm64"
+  "python-nuitka-deps|python-nuitka-deps|python|python-nuitka-deps|-- nuitka"
+  "c-cross-aarch64|c-hello|c|c-hello|--target aarch64-linux-gnu"
+  "c-cmake-cross-aarch64|c-cmake|c|c-hello|--target aarch64-linux-gnu"
+  "cpp-cross-aarch64|cpp-make|cpp|cpp-hello|--target aarch64-linux-gnu"
+  "cpp-cmake-cross-aarch64|cpp-cmake|cpp|cpp-hello|--target aarch64-linux-gnu"
+  "rust-cross-arm64-musl|rust-hello|rust|rust-hello|--target aarch64-unknown-linux-musl"
+  "swift-cross-aarch64|swift-hello|swift|swift-hello|--target aarch64-unknown-linux-musl"
+  "bun-cross-arm64|bun-hello|bun|bun-hello|--target linux/arm64"
   "csharp-rid-arm64|csharp-hello|csharp|app/csharp-hello.dll app/csharp-hello|-- -r linux-arm64 --self-contained false"
+  "csharp-rid-target-arm64|csharp-hello|csharp|app/csharp-hello.dll app/csharp-hello|--target linux-arm64 -- --self-contained false"
+  "csharp-rid-musl-x64|csharp-hello|csharp|app/csharp-hello.dll app/csharp-hello|-- -r linux-musl-x64 --self-contained false"
+  "csharp-rid-musl-arm64|csharp-hello|csharp|app/csharp-hello.dll app/csharp-hello|-- -r linux-musl-arm64 --self-contained false"
+  "csharp-rid-win-x64|csharp-hello|csharp|app/csharp-hello.exe app/csharp-hello.dll|-- -r win-x64 --self-contained false"
+  "csharp-rid-osx-arm64|csharp-hello|csharp|app/csharp-hello app/csharp-hello.dll|-- -r osx-arm64 --self-contained false"
+  "csharp-rid-osx-x64|csharp-hello|csharp|app/csharp-hello app/csharp-hello.dll|-- -r osx-x64 --self-contained false"
 )
 
 pass=0; fail=0

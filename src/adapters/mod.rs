@@ -4,6 +4,7 @@
 //! it to [`registry`] and adding a build script in `.github/scripts/<id>.sh`.
 //! The CLI core never needs to change.
 
+pub mod bun;
 pub mod c;
 pub mod cpp;
 pub mod csharp;
@@ -65,6 +66,7 @@ pub trait Adapter: Send + Sync {
 pub fn registry() -> Vec<Box<dyn Adapter>> {
     vec![
         Box::new(rust::RustAdapter),
+        Box::new(bun::BunAdapter),
         Box::new(typescript::TypeScriptAdapter),
         Box::new(javascript::JavaScriptAdapter),
         Box::new(csharp::CSharpAdapter),
@@ -92,6 +94,7 @@ pub fn find(id: &str) -> Option<Box<dyn Adapter>> {
                 "c++" | "cplusplus" => a.id() == "cpp",
                 "js" | "node" | "nodejs" => a.id() == "javascript",
                 "ts" => a.id() == "typescript",
+                "bun" | "bunjs" => a.id() == "bun",
                 "cs" | "c#" | "dotnet" | "dotnet cli" => a.id() == "csharp",
                 _ => false,
             }

@@ -18,8 +18,39 @@ case "$LANG_ID" in
     need_cmd gcc || true
     need_cmd cmake || true
     need_cmd make || true
+    if [ -n "${TARGET:-}" ]; then
+      case "$TARGET" in
+        *aarch64*gnu*|aarch64|arm64|linux/arm64)
+          echo "==> Installing aarch64-linux-gnu cross toolchain"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          ;;
+        *x86_64*musl*)
+          echo "==> Installing musl-tools"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq musl-tools
+          ;;
+        *aarch64*musl*)
+          if [ ! -x "$install_dir/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" ]; then
+            echo "==> Installing aarch64-linux-musl cross toolchain"
+            curl -fsSL -o "$install_dir/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
+            tar xzf "$install_dir/aarch64-linux-musl-cross.tgz" -C "$install_dir"
+            rm -f "$install_dir/aarch64-linux-musl-cross.tgz"
+          fi
+          echo "$install_dir/aarch64-linux-musl-cross/bin" >> "$GITHUB_PATH"
+          ;;
+      esac
+    fi
     gcc --version | head -1; (g++ --version | head -1) || true
     (cmake --version | head -1) || true
+    ;;
+  bun)
+    if ! need_cmd bun && [ ! -x "$HOME/.bun/bin/bun" ]; then
+      echo "==> Installing Bun"
+      curl -fsSL https://bun.sh/install | bash
+    fi
+    [ -x "$HOME/.bun/bin/bun" ] && echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+    "$HOME/.bun/bin/bun" --version 2>/dev/null || bun --version
     ;;
   python)
     # Use python-build-standalone's baseline x86_64 interpreter: Ubuntu's system Python

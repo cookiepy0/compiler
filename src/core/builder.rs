@@ -20,6 +20,7 @@ pub struct BuildOptions {
     pub language: Option<String>,
     pub profile: Option<String>,
     pub target: Option<String>,
+    pub runner: Option<String>,
     pub output: Option<String>,
     pub extra_args: Vec<String>,
 }
@@ -94,6 +95,10 @@ pub fn build(opts: BuildOptions) -> Result<()> {
     };
     let build_system = detection.as_ref().map(|d| d.build_system.to_string()).unwrap_or_else(|| adapter.tools().first().unwrap_or(&"default").to_string());
     let profile = opts.profile.clone().unwrap_or_else(|| "debug".to_string());
+    let runner = opts.runner.clone().unwrap_or_else(|| "ubuntu-latest".to_string());
+    if !runner.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) || runner.len() > 64 {
+        bail!("invalid runner label `{runner}` (letters, digits, '.', '_' and '-' only)");
+    }
 
     let git_desc = if info.is_repo {
         format!(
@@ -110,6 +115,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
     println!("  Build system: {build_system}");
     println!("  Profile:      {profile}");
     if let Some(t) = &opts.target { println!("  Target:       {t}"); }
+    println!("  Runner:       {runner}");
     println!("  Files:        {} ({})", collected.files.len(), human_size(collected.files.iter().map(|f| f.size).sum()));
     for s in collected.skipped.iter().take(8) { println!("  Skipped:      {s}"); }
     if collected.skipped.len() > 8 { println!("  Skipped:      ... and {} more", collected.skipped.len() - 8); }
@@ -143,6 +149,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
         build_system: build_system.clone(),
         profile: profile.clone(),
         target: opts.target.clone(),
+        runner: Some(runner.clone()),
         artifact_name: artifact_name.clone(),
         project_name: name.clone(),
         status: status.into(),
@@ -163,6 +170,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
         "language": adapter.id(),
         "profile": profile,
         "target": opts.target.clone().unwrap_or_default(),
+        "runner": runner.clone(),
         "extra_args": opts.extra_args.join("\n"),
         "project_name": name,
     });
@@ -281,7 +289,7 @@ pub fn build(opts: BuildOptions) -> Result<()> {
             println!();
             println!("Artifact: {}", artifact_name);
             println!("Size:     {}", human_size(res.total_bytes));
-            println!("Platform: {}", opts.target.as_deref().unwrap_or("Linux x86_64 (ubuntu-latest)"));
+            println!("Platform: {}{}", opts.target.as_deref().unwrap_or("host"), if runner != "ubuntu-latest" { format!(" ({runner})") } else { String::new() });
             println!("Execution: GitHub Actions");
             println!("Output: {}", res.output_dir.display());
             if !res.files.is_empty() {

@@ -15,6 +15,7 @@ pub struct BuildState {
     pub build_system: String,
     pub profile: String,
     pub target: Option<String>,
+    pub runner: Option<String>,
     pub artifact_name: String,
     pub project_name: String,
     pub status: String,

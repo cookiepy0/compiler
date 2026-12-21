@@ -31,6 +31,11 @@ on:
         required: false
         type: string
         default: "app"
+      runner:
+        description: GitHub Actions runner label (e.g. ubuntu-latest, ubuntu-24.04-arm)
+        required: false
+        type: string
+        default: "ubuntu-latest"
 
 run-name: "Compiler Lite ${{ inputs.build_id }}"
 
@@ -47,3 +52,4 @@ jobs:
       target: ${{ inputs.target }}
       extra_args: ${{ inputs.extra_args }}
       project_name: ${{ inputs.project_name }}
+      runner: ${{ inputs.runner }}

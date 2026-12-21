@@ -34,6 +34,7 @@ pub struct BuildArgs {
     pub release: bool,
     pub profile: Option<String>,
     pub target: Option<String>,
+    pub runner: Option<String>,
     pub output: Option<String>,
     pub extra_args: Vec<String>,
 }
@@ -84,6 +85,8 @@ Build options:
   -r, --release         Build with the release profile
       --profile <NAME>  Build profile (release, debug or a custom Cargo profile)
       --target <TRIPLE> Remote target (Rust triple, or GOOS/GOARCH for Go)
+      --runner <LABEL>  GitHub Actions runner label (default ubuntu-latest;
+                        e.g. ubuntu-24.04-arm for a native ARM build)
   -o, --output <DIR>    Output directory (default ./compiler-output)
   --                    Extra arguments forwarded to the remote build tool
 
@@ -119,6 +122,7 @@ pub fn parse(argv: Vec<String>) -> Result<Cli> {
                     "-r" | "--release" => b.release = true,
                     "--profile" => b.profile = Some(next_value(&rest, &mut i, a)?),
                     "--target" => b.target = Some(next_value(&rest, &mut i, a)?),
+                    "--runner" => b.runner = Some(next_value(&rest, &mut i, a)?),
                     "-o" | "--output" => b.output = Some(next_value(&rest, &mut i, a)?),
                     "-h" | "--help" => return Ok(Cli { command: None }),
                     x if x.starts_with('-') => bail!("unknown build option `{x}` (see `compiler --help`)"),
@@ -219,6 +223,7 @@ fn build_cmd(a: BuildArgs) -> Result<()> {
         language: a.language,
         profile,
         target: a.target,
+        runner: a.runner,
         output: a.output,
         extra_args: a.extra_args,
     };
@@ -238,6 +243,7 @@ fn status_cmd() -> Result<()> {
     println!("Language:     {} ({})", b.language, b.build_system);
     println!("Profile:      {}", b.profile);
     if let Some(t) = &b.target { println!("Target:       {t}"); }
+    if let Some(r) = &b.runner { if r != "ubuntu-latest" { println!("Runner:       {r}"); } }
     println!("Repository:   {}", b.repository);
     if let Some(u) = &b.run_url { println!("Run:          {u}"); }
     println!("Recorded at:  {}", b.created_at);
@@ -587,7 +593,7 @@ fn proxy_exec_cargo(args: &[String]) -> Result<()> {
         Some(m) => m.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from(".")),
         None => PathBuf::from("."),
     };
-    let opts = BuildOptions { path, language: Some("rust".into()), profile: profile.clone(), target, output: None, extra_args: extra };
+    let opts = BuildOptions { path, language: Some("rust".into()), profile: profile.clone(), target, runner: None, output: None, extra_args: extra };
     builder::build(opts)?;
 
     // Make the produced binaries available where Cargo users expect them.

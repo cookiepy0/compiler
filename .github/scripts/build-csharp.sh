@@ -20,12 +20,24 @@ fi
 echo "==> .NET publish: $TARGET_PROJ"
 
 ARGS=(publish "$TARGET_PROJ" -c Release --nologo -o "$STAGE/publish")
+if [ -n "$TARGET" ]; then
+  case "$TARGET" in
+    linux-arm64|linux/arm64|aarch64-unknown-linux-gnu|aarch64-linux-gnu) RID="linux-arm64" ;;
+    linux-x64|linux/amd64|x86_64-unknown-linux-gnu|x86_64-linux-gnu) RID="linux-x64" ;;
+    linux-musl-x64|x86_64-unknown-linux-musl|x86_64-linux-musl) RID="linux-musl-x64" ;;
+    linux-musl-arm64|aarch64-unknown-linux-musl|aarch64-linux-musl) RID="linux-musl-arm64" ;;
+    win-x64|x86_64-pc-windows-msvc|windows/amd64) RID="win-x64" ;;
+    win-arm64|aarch64-pc-windows-msvc|windows/arm64) RID="win-arm64" ;;
+    osx-arm64|aarch64-apple-darwin|darwin/arm64) RID="osx-arm64" ;;
+    osx-x64|x86_64-apple-darwin|darwin/amd64) RID="osx-x64" ;;
+    *) RID="$TARGET" ;;
+  esac
+  echo "==> .NET RID: $RID"
+  ARGS+=(-r "$RID")
+fi
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 dotnet "${ARGS[@]}"
 
-if [ -n "$TARGET" ]; then
-  echo "Note: --target '$TARGET' is not mapped for .NET; published for the runner RID (linux-x64). Use -- -r <rid>." >&2
-fi
 collect "$STAGE/publish" "app"
 
 finish

@@ -25,13 +25,17 @@ on:
         required: false
         type: string
         default: "app"
+      runner:
+        required: false
+        type: string
+        default: "ubuntu-latest"
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -59,6 +63,7 @@ jobs:
           [[ -z "$TARGET" || "$TARGET" =~ ^[A-Za-z0-9_./-]{1,64}$ ]] || { echo "invalid target"; exit 1; }
           [ -f ".github/scripts/build-${LANG_INPUT}.sh" ] || { echo "no adapter script for language: $LANG_INPUT"; exit 1; }
           [[ "$PROJECT_NAME" =~ ^[A-Za-z0-9_.-]{1,64}$ ]] || { echo "invalid project_name"; exit 1; }
+          [[ "${{ inputs.runner }}" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || { echo "invalid runner label"; exit 1; }
 
       - name: Set up toolchains
         shell: bash
@@ -95,6 +100,16 @@ jobs:
           path: ~/.npm
           key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json', '**/package.json') }}
           restore-keys: npm-${{ runner.os }}-
+
+      - name: Cache Bun
+        if: inputs.language == 'bun'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.bun/install/cache
+            ~/.bun/install/global
+          key: bun-${{ runner.os }}-${{ hashFiles('**/bun.lock', '**/bun.lockb', '**/package.json') }}
+          restore-keys: bun-${{ runner.os }}-
 
       - name: Cache Maven
         if: inputs.language == 'java' && hashFiles('**/pom.xml') != ''
