@@ -35,18 +35,18 @@ if [ -n "$TARGET" ]; then
       export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="${CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER:-musl-gcc}"
       ;;
     aarch64-unknown-linux-musl)
-      if ! command -v aarch64-linux-musl-gcc >/dev/null 2>&1; then
-        TOOLS_DIR="${RUNNER_TOOL_CACHE:-$HOME/.cache}/compiler-tools"
-        mkdir -p "$TOOLS_DIR"
-        if [ ! -x "$TOOLS_DIR/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" ]; then
-          echo "==> Installing cross linker aarch64-linux-musl-cross"
-          curl -fsSL -o "$TOOLS_DIR/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
-          tar xzf "$TOOLS_DIR/aarch64-linux-musl-cross.tgz" -C "$TOOLS_DIR"
-          rm -f "$TOOLS_DIR/aarch64-linux-musl-cross.tgz"
-        fi
-        export PATH="$TOOLS_DIR/aarch64-linux-musl-cross/bin:$PATH"
+      # rustup ships the musl crt objects/libc for this target; Rust's own LLD
+      # links them without needing an external cross C toolchain.
+      RUST_SYSROOT="$(rustc --print sysroot)"
+      RUST_HOST="$(rustc -vV | sed -n 's/^host: //p')"
+      RUST_LLD="$RUST_SYSROOT/lib/rustlib/$RUST_HOST/bin/rust-lld"
+      if [ ! -x "$RUST_LLD" ]; then
+        echo "ERROR: rust-lld not found at $RUST_LLD" >&2
+        exit 1
       fi
-      export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER:-aarch64-linux-musl-gcc}"
+      export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER:-$RUST_LLD}"
+      MUSL_RUSTFLAGS="${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS:-}"
+      export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="${MUSL_RUSTFLAGS:+$MUSL_RUSTFLAGS }-Clinker-flavor=ld.lld -Clink-self-contained=yes"
       ;;
     x86_64-unknown-linux-gnu) ;;
     *)

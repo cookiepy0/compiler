@@ -23,7 +23,6 @@ ensure_aarch64_musl_cross() {
 case "$LANG_ID" in
   rust)
     need_cmd cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
-    if [ "${TARGET:-}" = "aarch64-unknown-linux-musl" ]; then ensure_aarch64_musl_cross; fi
     cargo --version && rustc --version
     ;;
   c|cpp)
