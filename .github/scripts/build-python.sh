@@ -46,7 +46,9 @@ if extra_has "nuitka"; then
     case "$a" in nuitka) ;; *) NUITKA_EXTRA+=("$a") ;; esac
   done
   ARGS+=(${NUITKA_EXTRA[@]+"${NUITKA_EXTRA[@]}"})
-  export CFLAGS="${CFLAGS:+$CFLAGS }-march=x86-64 -mtune=generic"
+  if [ "$(uname -m)" = "x86_64" ]; then
+    export CFLAGS="${CFLAGS:+$CFLAGS }-march=x86-64 -mtune=generic"
+  fi
 
   # Ubuntu's toolchain marks linked ELFs with "x86 ISA needed: x86-64-v3" even when
   # compiled with -march=x86-64.  Nuitka's onefile payload contains an inner

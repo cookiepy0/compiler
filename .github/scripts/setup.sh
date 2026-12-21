@@ -8,10 +8,22 @@ need_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 install_dir="$RUNNER_TOOL_CACHE/compiler-tools"
 mkdir -p "$install_dir"
+HOST_ARCH="$(uname -m)"
+
+ensure_aarch64_musl_cross() {
+  if [ ! -x "$install_dir/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" ]; then
+    echo "==> Installing aarch64-linux-musl cross toolchain"
+    curl -fsSL -o "$install_dir/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
+    tar xzf "$install_dir/aarch64-linux-musl-cross.tgz" -C "$install_dir"
+    rm -f "$install_dir/aarch64-linux-musl-cross.tgz"
+  fi
+  echo "$install_dir/aarch64-linux-musl-cross/bin" >> "$GITHUB_PATH"
+}
 
 case "$LANG_ID" in
   rust)
     need_cmd cargo || { curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"; }
+    if [ "${TARGET:-}" = "aarch64-unknown-linux-musl" ]; then ensure_aarch64_musl_cross; fi
     cargo --version && rustc --version
     ;;
   c|cpp)
@@ -31,13 +43,7 @@ case "$LANG_ID" in
           sudo apt-get install -y -qq musl-tools
           ;;
         *aarch64*musl*)
-          if [ ! -x "$install_dir/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc" ]; then
-            echo "==> Installing aarch64-linux-musl cross toolchain"
-            curl -fsSL -o "$install_dir/aarch64-linux-musl-cross.tgz" https://musl.cc/aarch64-linux-musl-cross.tgz
-            tar xzf "$install_dir/aarch64-linux-musl-cross.tgz" -C "$install_dir"
-            rm -f "$install_dir/aarch64-linux-musl-cross.tgz"
-          fi
-          echo "$install_dir/aarch64-linux-musl-cross/bin" >> "$GITHUB_PATH"
+          ensure_aarch64_musl_cross
           ;;
       esac
     fi
@@ -53,21 +59,29 @@ case "$LANG_ID" in
     "$HOME/.bun/bin/bun" --version 2>/dev/null || bun --version
     ;;
   python)
-    # Use python-build-standalone's baseline x86_64 interpreter: Ubuntu's system Python
-    # and GitHub's toolcache Python are compiled for x86-64-v3, which produces PyInstaller
-    # artifacts that crash with "CPU ISA level is lower than required" on older x86_64 CPUs.
-    PY_VER="3.11.18"
-    PY_DIR="${RUNNER_TOOL_CACHE:-$HOME/.cache}/compiler-python-$PY_VER"
-    if [ ! -x "$PY_DIR/python/bin/python3.11" ]; then
-      URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-${PY_VER}%2B20261215-x86_64-unknown-linux-gnu-install_only.tar.gz"
-      echo "==> Installing portable Python $PY_VER"
-      rm -rf "$PY_DIR" && mkdir -p "$PY_DIR"
-      curl -fsSL --retry 3 "$URL" -o "$PY_DIR/python.tar.gz"
-      tar xzf "$PY_DIR/python.tar.gz" -C "$PY_DIR"
-      rm -f "$PY_DIR/python.tar.gz"
+    if [ "$HOST_ARCH" = "x86_64" ]; then
+      # Use python-build-standalone's baseline x86_64 interpreter: Ubuntu's system Python
+      # and GitHub's toolcache Python are compiled for x86-64-v3, which produces PyInstaller
+      # artifacts that crash with "CPU ISA level is lower than required" on older x86_64 CPUs.
+      PY_VER="3.11.18"
+      PY_DIR="${RUNNER_TOOL_CACHE:-$HOME/.cache}/compiler-python-$PY_VER"
+      if [ ! -x "$PY_DIR/python/bin/python3.11" ]; then
+        URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-${PY_VER}%2B20261215-x86_64-unknown-linux-gnu-install_only.tar.gz"
+        echo "==> Installing portable Python $PY_VER"
+        rm -rf "$PY_DIR" && mkdir -p "$PY_DIR"
+        curl -fsSL --retry 3 "$URL" -o "$PY_DIR/python.tar.gz"
+        tar xzf "$PY_DIR/python.tar.gz" -C "$PY_DIR"
+        rm -f "$PY_DIR/python.tar.gz"
+      fi
+      echo "$PY_DIR/python/bin" >> "$GITHUB_PATH"
+      export PATH="$PY_DIR/python/bin:$PATH"
+    else
+      echo "==> Using system Python on $HOST_ARCH"
+      if ! python3 -m pip --version >/dev/null 2>&1; then
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq python3-pip
+      fi
     fi
-    echo "$PY_DIR/python/bin" >> "$GITHUB_PATH"
-    export PATH="$PY_DIR/python/bin:$PATH"
     python3 --version
     python3 -m pip --version || true
     ;;
@@ -110,19 +124,21 @@ case "$LANG_ID" in
     swift --version | head -1
     ;;
   zig)
+    ZIG_ARCH="x86_64"; [ "$HOST_ARCH" = "aarch64" ] && ZIG_ARCH="aarch64"
     if ! need_cmd zig; then
-      echo "Installing Zig 0.13.0"
-      curl -fsSL -o "$install_dir/zig.tar.xz" https://ziglang.org/download/0.13.0/zig-linux-x86_64-0.13.0.tar.xz
+      echo "Installing Zig 0.13.0 ($ZIG_ARCH)"
+      curl -fsSL -o "$install_dir/zig.tar.xz" "https://ziglang.org/download/0.13.0/zig-linux-${ZIG_ARCH}-0.13.0.tar.xz"
       tar -xJf "$install_dir/zig.tar.xz" -C "$install_dir"
-      ln -sf "$install_dir/zig-linux-x86_64-0.13.0/zig" "$install_dir/zig-bin"
-      echo "$install_dir/zig-linux-x86_64-0.13.0" >> "$GITHUB_PATH"
+      ln -sf "$install_dir/zig-linux-${ZIG_ARCH}-0.13.0/zig" "$install_dir/zig-bin"
+      echo "$install_dir/zig-linux-${ZIG_ARCH}-0.13.0" >> "$GITHUB_PATH"
     fi
-    "$install_dir/zig-linux-x86_64-0.13.0/zig" version 2>/dev/null || zig version
+    "$install_dir/zig-linux-${ZIG_ARCH}-0.13.0/zig" version 2>/dev/null || zig version
     ;;
   dart)
+    DART_ARCH="x64"; [ "$HOST_ARCH" = "aarch64" ] && DART_ARCH="arm64"
     if ! need_cmd dart; then
-      echo "Installing Dart stable"
-      curl -fsSL -o "$install_dir/dart.zip" https://storage.googleapis.com/dart-archive/channels/stable/release/latest/sdk/dartsdk-linux-x64-release.zip
+      echo "Installing Dart stable ($DART_ARCH)"
+      curl -fsSL -o "$install_dir/dart.zip" "https://storage.googleapis.com/dart-archive/channels/stable/release/latest/sdk/dartsdk-linux-${DART_ARCH}-release.zip"
       python3 -m zipfile -e "$install_dir/dart.zip" "$install_dir/"
       find "$install_dir/dart-sdk/bin" -type f -exec chmod +x {} + 2>/dev/null || true
       echo "$install_dir/dart-sdk/bin" >> "$GITHUB_PATH"

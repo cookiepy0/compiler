@@ -60,7 +60,7 @@ done < <(find "$BIN_DIR" -maxdepth 1 -type f \( -name '*.so' -o -name '*.a' -o -
 
 # The Ubuntu Swift toolchain's CRT/stdlib notes request x86-64-v3; the code itself is
 # portable. Drop the note so the static binary runs on baseline x86_64 machines.
-if [ -z "$TARGET" ] || [[ "$TARGET" == *x86_64* ]]; then
+if [ "$(uname -m)" = "x86_64" ] && { [ -z "$TARGET" ] || [[ "$TARGET" == *x86_64* ]]; }; then
   for f in $(find "$DIST" -type f); do
     if file "$f" | grep -q ELF; then objcopy --remove-section .note.gnu.property "$f" 2>/dev/null || true; fi
   done

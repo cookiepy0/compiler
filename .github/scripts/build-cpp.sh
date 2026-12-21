@@ -5,7 +5,9 @@
 source .github/scripts/common.sh
 
 CROSS_PREFIX=""
-BASELINE_FLAGS="-march=x86-64 -mtune=generic"
+HOST_ARCH="$(uname -m)"
+BASELINE_FLAGS=""
+if [ "$HOST_ARCH" = "x86_64" ]; then BASELINE_FLAGS="-march=x86-64 -mtune=generic"; fi
 case "$TARGET" in
   ""|native|x86_64|linux/amd64|x86_64-linux-gnu|x86_64-unknown-linux-gnu) ;;
   aarch64|arm64|linux/arm64|aarch64-linux-gnu|aarch64-unknown-linux-gnu)
@@ -67,7 +69,7 @@ fi
 
 # Runner CRT objects advertise x86-64-v3 in .note.gnu.property; our code is built for
 # the baseline, so drop that note to let the artifacts run on any x86_64 machine.
-if [ -z "$TARGET" ] || [[ "$TARGET" == *x86_64* ]]; then
+if [ "$HOST_ARCH" = "x86_64" ] && { [ -z "$TARGET" ] || [[ "$TARGET" == *x86_64* ]]; }; then
   for f in $(find "$DIST" -type f); do
     if file "$f" | grep -q ELF; then objcopy --remove-section .note.gnu.property "$f" 2>/dev/null || true; fi
   done

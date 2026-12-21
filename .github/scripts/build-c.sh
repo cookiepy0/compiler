@@ -5,7 +5,10 @@
 source .github/scripts/common.sh
 
 CROSS_PREFIX=""
-BASELINE_FLAGS="-march=x86-64 -mtune=generic"
+HOST_ARCH="$(uname -m)"
+NATIVE_BASELINE=""
+if [ "$HOST_ARCH" = "x86_64" ]; then NATIVE_BASELINE="-march=x86-64 -mtune=generic"; fi
+BASELINE_FLAGS="$NATIVE_BASELINE"
 case "$TARGET" in
   ""|native|x86_64|linux/amd64|x86_64-linux-gnu|x86_64-unknown-linux-gnu) ;;
   aarch64|arm64|linux/arm64|aarch64-linux-gnu|aarch64-unknown-linux-gnu)
@@ -13,7 +16,7 @@ case "$TARGET" in
   aarch64-linux-musl|aarch64-unknown-linux-musl)
     CROSS_PREFIX="aarch64-linux-musl"; BASELINE_FLAGS="-static" ;;
   x86_64-linux-musl|x86_64-unknown-linux-musl)
-    CROSS_PREFIX="musl"; BASELINE_FLAGS="-march=x86-64 -mtune=generic -static" ;;
+    CROSS_PREFIX="musl"; BASELINE_FLAGS="$NATIVE_BASELINE -static" ;;
   *)
     echo "ERROR: unsupported C target '$TARGET' (supported: aarch64-linux-gnu, aarch64-linux-musl, x86_64-linux-musl)" >&2
     exit 1 ;;
@@ -69,7 +72,7 @@ fi
 
 # Runner CRT objects advertise x86-64-v3 in .note.gnu.property; our code is built for
 # the baseline, so drop that note to let the artifacts run on any x86_64 machine.
-if [ -z "$TARGET" ] || [[ "$TARGET" == *x86_64* ]]; then
+if [ "$HOST_ARCH" = "x86_64" ] && { [ -z "$TARGET" ] || [[ "$TARGET" == *x86_64* ]]; }; then
   for f in $(find "$DIST" -type f); do
     if file "$f" | grep -q ELF; then objcopy --remove-section .note.gnu.property "$f" 2>/dev/null || true; fi
   done
