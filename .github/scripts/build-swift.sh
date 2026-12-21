@@ -5,7 +5,7 @@
 source .github/scripts/common.sh
 
 ARGS=(build -c release)
-BIN_DIR=""
+TARGET_ARGS=()
 
 if [ -n "$TARGET" ]; then
   case "$TARGET" in
@@ -34,7 +34,8 @@ if [ -n "$TARGET" ]; then
     swift sdk install "$SDK_TAR" --checksum "$SDK_SUM"
     rm -f "$SDK_TAR"
   fi
-  ARGS+=(--swift-sdk "${SWIFT_PLATFORM}-swift-linux-musl")
+  TARGET_ARGS+=(--swift-sdk "${SWIFT_PLATFORM}-swift-linux-musl")
+  ARGS+=("${TARGET_ARGS[@]}")
 else
   ARGS+=(--static-swift-stdlib)
 fi
@@ -43,7 +44,7 @@ ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 echo "+ swift ${ARGS[*]}"
 swift "${ARGS[@]}"
 
-if [ -z "$BIN_DIR" ]; then BIN_DIR="$(swift build -c release --show-bin-path)"; fi
+BIN_DIR="$(swift build -c release ${TARGET_ARGS[@]+"${TARGET_ARGS[@]}"} --show-bin-path)"
 echo "Swift bin path: $BIN_DIR"
 if [ ! -d "$BIN_DIR" ]; then echo "ERROR: Swift build directory $BIN_DIR not found" >&2; exit 1; fi
 copy_executables "$BIN_DIR" 1
