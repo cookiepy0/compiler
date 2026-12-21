@@ -82,6 +82,9 @@ from every linked ELF, so the resulting onefile binary also runs on baseline x86
 - All 20 fixtures in the first table were built end-to-end through `cookiepy0/compiler` on GitHub
   Actions, downloaded with `gh run download`, verified against `MANIFEST.sha256`, and imported by the CLI.
 - All six variants were built and verified the same way.
+- One later combined rerun hit two infrastructure failures: Maven Central plugin resolution failed for
+  `java-maven`, and a `kotlin-gradle` workflow stayed queued for 30 minutes. Both configurations passed
+  in individual runs (before and after that attempt), so no adapter change was required.
 - Native x86-64 executable artifacts were executed on the local Arch Linux host (an older x86-64 CPU
   without x86-64-v2/v3) and printed their expected greetings:
   Rust (release and custom `tiny` profile), C (Make and CMake), C++ (CMake and Make), Python
