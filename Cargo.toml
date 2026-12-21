@@ -1,0 +1,16 @@
+[package]
+name = "orbita-brasil"
+version = "0.1.0"
+edition = "2021"
+description = "Demonstracao minimalista de satelite sobre o Brasil (AMOLED, Rust puro)"
+
+[dependencies]
+minifb = "0.28"
+png = "0.17"
+
+[profile.release]
+opt-level = 2
+lto = false
+codegen-units = 16
+debug = false
+panic = "abort"
