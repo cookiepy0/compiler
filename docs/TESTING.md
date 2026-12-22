@@ -19,7 +19,7 @@ Covered without network access:
 ## End-to-end fixtures
 
 `tests/fixtures/` contains real projects built remotely on GitHub Actions through `compiler build`.
-All 24 default fixtures in `tests/e2e.sh`, plus the `python-nuitka-deps` fixture in the variant script,
+All 28 default fixtures in `tests/e2e.sh`, plus the `python-nuitka-deps` fixture in the variant script,
 passed with SHA-256 verification:
 
 | Fixture | Language | Toolchain / path exercised | Expected artifact | Result |
@@ -48,6 +48,10 @@ passed with SHA-256 verification:
 | `dart-hello` | Dart | `dart compile exe` | `dart-hello` executable | PASS |
 | `php-hello` | PHP / Composer | package + Composer metadata | `php-hello-php.tar.gz` | PASS |
 | `ruby-hello` | Ruby | `gem build` | `ruby-hello.gem` | PASS |
+| `nim-hello` | Nim | `nim c -d:release` | `nim-hello` executable | PASS |
+| `vala-hello` | Vala | `valac --pkg glib-2.0` | `vala-hello` executable | PASS |
+| `fortran-hello` | Fortran | `gfortran -O2` | `fortran-hello` executable | PASS |
+| `android-hello` | Android / Gradle | `./gradlew assembleDebug` (Android SDK/AGP 8.7.3, JDK 17) | `app-debug.apk` | PASS |
 
 Run the full matrix (or a single fixture/language id):
 
@@ -124,13 +128,13 @@ runner's .NET runtime.
 
 ### What was actually executed
 
-- All 24 default fixtures in the first table and all 23 variants in the second table were built end-to-end
+- All 28 default fixtures in the first table and all 23 variants in the second table were built end-to-end
   through `cookiepy0/compiler` on GitHub Actions, downloaded, verified against `MANIFEST.sha256`,
   and imported by the CLI.
 - Native x86-64 executable artifacts were executed on the local Arch Linux host (an older x86-64 CPU
   without x86-64-v2/v3) and printed their expected greetings:
   Rust (release and custom `tiny` profile), C (Make, CMake and `x86_64-linux-musl`), C++ (CMake and
-  Make), Python (PyInstaller, Nuitka and Nuitka with third-party deps), Go, Swift, Zig and Dart.
+  Make), Python (PyInstaller, Nuitka and Nuitka with third-party deps), Go, Swift, Zig, Dart, Nim, Vala and Fortran.
   The Nuitka deps binary printed the bundled `requests 2.32.3` and `urllib3 2.8.1` versions.
 - The Node.js artifacts (JavaScript, TypeScript and Dart `-- js`) were executed with local `node`.
 - Wrapper-built JARs were executed locally: `java-maven-wrapper` with Temurin JRE 17; the Java and
@@ -159,6 +163,9 @@ execute downloaded artifacts. They are not requirements of Compiler Lite itself.
 
 ### Not exercised end-to-end / known limits
 
+- The Android fixture produced a valid `app-debug.apk` (APK signing block, Gradle metadata); it was verified
+  by file format and checksum but not installed/launched on an emulator or device. `assembleRelease` and
+  project-specific signing configurations were not exercised.
 - The native x86-64 Bun artifact could not be executed on the local Core 2/Pentium E5300 host: Bun's
   x86-64 runtime requires SSE4.2 (Nehalem or newer), and its `-baseline` packages are aliases of the
   same binary, so the process exits with `Illegal instruction` (132). The build, SHA-256 verification

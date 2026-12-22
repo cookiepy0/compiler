@@ -6,7 +6,7 @@ A small personal CLI for Arch Linux (x86_64) that turns GitHub's runners into yo
 ```text
 $ compiler build . --release
 
-Compiler Lite v0.2.0
+Compiler Lite v0.3.0
 
 Project:      orbita-brasil
 Language:     Rust (rust)
@@ -54,7 +54,7 @@ Or download the prebuilt binary from this repository's GitHub release (built by 
 
 ```bash
 mkdir -p ~/.local/bin
-gh release download v0.2.0 --repo cookiepy0/compiler --pattern compiler-linux-x86_64 --dir /tmp/compiler-cli
+gh release download v0.3.0 --repo cookiepy0/compiler --pattern compiler-linux-x86_64 --dir /tmp/compiler-cli
 install -Dm755 /tmp/compiler-cli/compiler-linux-x86_64 ~/.local/bin/compiler
 ```
 
@@ -142,6 +142,10 @@ Nothing else is needed; the `gh` session is reused for API calls, logs and artif
 | `java` | Java | Maven (wrapper `./mvnw` preferred), Gradle (wrapper `./gradlew` preferred) | `pom.xml`, `build.gradle` + `*.java` |
 | `javascript` | JavaScript | Node.js, npm (`npm run build`, `npm pack`) | `package.json`, `*.js` |
 | `typescript` | TypeScript | `tsc`, npm (`npm pack`) | `tsconfig.json`, `*.ts` |
+| `android` | Android (APK) | Gradle + Android SDK/NDK (`assembleDebug`/`assembleRelease`) | `AndroidManifest.xml` |
+| `nim` | Nim | `nim c -d:release` | `*.nimble`, `*.nim` |
+| `vala` | Vala | `valac` + GLib | `*.vala` |
+| `fortran` | Fortran | `gfortran` | `*.f90`, `*.f95` |
 | `bun` | Bun | `bun install`, `bun run build` when defined, standalone `bun build --compile` | `bun.lock`, `bun.lockb`, `bunfig.toml`, `*.bun.ts` |
 | `go` | Go | `go build` (cross-compiles via `--target linux/arm64`) | `go.mod` |
 | `csharp` | C# | .NET CLI (`dotnet publish`) | `*.csproj`, `*.sln` |
@@ -162,6 +166,13 @@ inner onefile executable as well as the final artifact. **Bun is the exception:*
 requires SSE4.2 (Nehalem or newer); `-baseline` packages are aliases of the same binary, so a Bun
 executable cannot run on pre-Nehalem CPUs such as Core 2/Pentium E5300. ARM64 builds work on those
 CPUs and are validated under QEMU and on a native ARM runner.
+
+### Android / APK
+
+The `android` adapter (alias `--language apk`) builds Android Gradle projects with the runner Android SDK
+and publishes `.apk` files (`assembleRelease` with `--release`, `assembleDebug` otherwise; pass
+`-- assembleDebug` or another Gradle task to override). Rust `.so` libraries for Android can be built with
+`--language rust --target aarch64-linux-android`, or a Gradle project can invoke Cargo/Gradle tasks.
 
 ### Cross-compilation and runner selection
 
@@ -233,8 +244,8 @@ Stored in `~/.config/compiler/config.json`:
 
 ## Tests and fixtures
 
-`tests/fixtures/` contains real projects covering all 16 supported languages (Rust, C, C++, Python,
-Java, JavaScript, TypeScript, Bun, Go, C#, Kotlin, Swift, Zig, Dart, PHP and Ruby), including Maven
+`tests/fixtures/` contains real projects covering all 20 supported languages (Rust, C, C++, Python,
+Java, JavaScript, TypeScript, Bun, Go, C#, Kotlin, Swift, Zig, Dart, PHP, Ruby, Android/APK, Nim, Vala and Fortran), including Maven
 and Gradle wrapper projects and a Nuitka project with third-party dependencies.
 `cargo test` covers SHA-256, path traversal protection, glob exclusions, sensitive-file filtering and collection.
 `tests/e2e.sh` builds every default fixture remotely through GitHub Actions and checks the verified artifact;
@@ -261,6 +272,8 @@ for the end-to-end matrix and the exact commands used.
   `ubuntu-24.04-arm` are validated here, and other hosts require compatible preinstalled toolchains.
 - Maven/Gradle wrapper scripts are preferred when present; the wrapper fixtures were built and their
   JARs executed locally. Gradle wrappers download their own distribution at build time.
+- The Android adapter builds Android Gradle projects with the runner Android SDK; the fixture validates
+  `assembleDebug`. Release builds/signing depend on the project Gradle configuration and were not exercised.
 - Artifact retention follows the repository/plan limits (7 days for build artifacts here).
 - The Cargo proxy intercepts `cargo build` only; it is intentionally not a universal compiler wrapper.
 
