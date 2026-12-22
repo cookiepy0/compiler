@@ -4,21 +4,25 @@
 //! it to [`registry`] and adding a build script in `.github/scripts/<id>.sh`.
 //! The CLI core never needs to change.
 
+pub mod android;
 pub mod bun;
 pub mod c;
 pub mod cpp;
 pub mod csharp;
 pub mod dart;
+pub mod fortran;
 pub mod go;
 pub mod java;
 pub mod javascript;
 pub mod kotlin;
+pub mod nim;
 pub mod php;
 pub mod python;
 pub mod ruby;
 pub mod rust;
 pub mod swift;
 pub mod typescript;
+pub mod vala;
 pub mod zig;
 
 use crate::utils::glob_match;
@@ -66,6 +70,7 @@ pub trait Adapter: Send + Sync {
 pub fn registry() -> Vec<Box<dyn Adapter>> {
     vec![
         Box::new(rust::RustAdapter),
+        Box::new(android::AndroidAdapter),
         Box::new(bun::BunAdapter),
         Box::new(typescript::TypeScriptAdapter),
         Box::new(javascript::JavaScriptAdapter),
@@ -81,6 +86,9 @@ pub fn registry() -> Vec<Box<dyn Adapter>> {
         Box::new(php::PhpAdapter),
         Box::new(ruby::RubyAdapter),
         Box::new(zig::ZigAdapter),
+        Box::new(nim::NimAdapter),
+        Box::new(vala::ValaAdapter),
+        Box::new(fortran::FortranAdapter),
     ]
 }
 
@@ -95,6 +103,7 @@ pub fn find(id: &str) -> Option<Box<dyn Adapter>> {
                 "js" | "node" | "nodejs" => a.id() == "javascript",
                 "ts" => a.id() == "typescript",
                 "bun" | "bunjs" => a.id() == "bun",
+                "apk" | "android" | "android apk" => a.id() == "android",
                 "cs" | "c#" | "dotnet" | "dotnet cli" => a.id() == "csharp",
                 _ => false,
             }

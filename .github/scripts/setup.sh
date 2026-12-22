@@ -83,6 +83,26 @@ case "$LANG_ID" in
     gcc --version | head -1; (g++ --version | head -1) || true
     (cmake --version | head -1) || true
     ;;
+  nim)
+    need_cmd nim || { sudo apt-get update -qq && sudo apt-get install -y -qq nim; }
+    nim --version | head -1
+    ;;
+  vala)
+    need_cmd valac || { sudo apt-get update -qq && sudo apt-get install -y -qq valac; }
+    valac --version
+    ;;
+  fortran)
+    need_cmd gfortran || { sudo apt-get update -qq && sudo apt-get install -y -qq gfortran; }
+    gfortran --version | head -1
+    ;;
+  android)
+    SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+    if [ ! -d "$SDK" ]; then echo "ERROR: Android SDK not found" >&2; exit 1; fi
+    [ -n "${ANDROID_HOME:-}" ] || echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+    [ -n "${ANDROID_SDK_ROOT:-}" ] || echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+    echo "Android SDK: $SDK"; ls "$SDK/platforms" 2>/dev/null | tail -6 || true
+    java -version 2>&1 | head -1 || true
+    ;;
   bun)
     if ! need_cmd bun && [ ! -x "$HOME/.bun/bin/bun" ]; then
       echo "==> Installing Bun"

@@ -37,6 +37,10 @@ SPECS=(
   "dart-hello|dart|dart-hello|"
   "php-hello|php|php-hello-php.tar.gz|"
   "ruby-hello|ruby|ruby-hello.gem|"
+  "nim-hello|nim|nim-hello|"
+  "vala-hello|vala|vala-hello|"
+  "fortran-hello|fortran|fortran-hello|"
+  "android-hello|android|app-debug.apk|-- assembleDebug"
 )
 
 pass=0; fail=0
