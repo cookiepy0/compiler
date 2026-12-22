@@ -23,9 +23,16 @@ if [ -z "$ENTRY" ]; then
 fi
 
 NAME="${PROJECT_NAME:-app}"
-ARGS=(c -d:release --hints:off --out:"$STAGE/$NAME" "$ENTRY")
+ARGS=(c -d:release --hints:off --out:"$STAGE/$NAME")
+if [ "$(uname -m)" = "x86_64" ]; then
+  ARGS+=(--passC:-march=x86-64 --passC:-mtune=generic --passL:-march=x86-64 --passL:-mtune=generic)
+fi
+ARGS+=("$ENTRY")
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 echo "+ nim ${ARGS[*]}"
 nim "${ARGS[@]}"
+if [ "$(uname -m)" = "x86_64" ]; then
+  objcopy --remove-section .note.gnu.property "$STAGE/$NAME" 2>/dev/null || true
+fi
 collect "$STAGE/$NAME" "$NAME"
 finish

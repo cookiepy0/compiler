@@ -100,7 +100,15 @@ case "$LANG_ID" in
     if [ ! -d "$SDK" ]; then echo "ERROR: Android SDK not found" >&2; exit 1; fi
     [ -n "${ANDROID_HOME:-}" ] || echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
     [ -n "${ANDROID_SDK_ROOT:-}" ] || echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-    echo "Android SDK: $SDK"; ls "$SDK/platforms" 2>/dev/null | tail -6 || true
+    for cand in "${JAVA_HOME_17_X64:-}" "${JAVA_HOME_21_X64:-}" /usr/lib/jvm/temurin-17-jdk-amd64 /usr/lib/jvm/temurin-21-jdk-amd64 /usr/lib/jvm/java-17-openjdk-amd64 /usr/lib/jvm/java-21-openjdk-amd64; do
+      if [ -n "$cand" ] && [ -x "$cand/bin/java" ]; then
+        echo "JAVA_HOME=$cand" >> "$GITHUB_ENV"
+        export JAVA_HOME="$cand"
+        echo "Android JDK: $cand"
+        break
+      fi
+    done
+    echo "Android SDK: $SDK"; ls "$SDK/platforms" 2>/dev/null | grep -E '^android-[0-9]+$' | tail -8 || true
     java -version 2>&1 | head -1 || true
     ;;
   bun)

@@ -15,9 +15,14 @@ if [ "${#SOURCES[@]}" -eq 0 ]; then
 fi
 
 NAME="${PROJECT_NAME:-app}"
-ARGS=(-O2 -o "$STAGE/$NAME" "${SOURCES[@]}")
+ARGS=(-O2 -o "$STAGE/$NAME")
+if [ "$(uname -m)" = "x86_64" ]; then ARGS+=(-march=x86-64 -mtune=generic); fi
+ARGS+=("${SOURCES[@]}")
 ARGS+=(${EXTRA[@]+"${EXTRA[@]}"})
 echo "+ gfortran ${ARGS[*]}"
 gfortran "${ARGS[@]}"
+if [ "$(uname -m)" = "x86_64" ]; then
+  objcopy --remove-section .note.gnu.property "$STAGE/$NAME" 2>/dev/null || true
+fi
 collect "$STAGE/$NAME" "$NAME"
 finish
