@@ -48,6 +48,16 @@ if [ -n "$TARGET" ]; then
       MUSL_RUSTFLAGS="${CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS:-}"
       export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="${MUSL_RUSTFLAGS:+$MUSL_RUSTFLAGS }-Clinker-flavor=ld.lld -Clink-self-contained=yes"
       ;;
+    i686-unknown-linux-gnu)
+      if ! printf 'int main(void){return 0;}\n' | gcc -m32 -x c - -o /dev/null >/dev/null 2>&1; then
+        echo "==> Installing 32-bit x86 multilib toolchain"
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq
+        sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc-multilib libc6-dev-i386
+      fi
+      export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER="${CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER:-gcc}"
+      RUSTFLAGS_I686="${CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_RUSTFLAGS:-}"
+      export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_RUSTFLAGS="${RUSTFLAGS_I686:+$RUSTFLAGS_I686 }-C link-arg=-m32"
+      ;;
     x86_64-unknown-linux-gnu) ;;
     *)
       echo "Note: no cross linker configured for $TARGET; relying on toolchain defaults" >&2
