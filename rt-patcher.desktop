@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=RT Patcher
+GenericName=Patcher de binários x86-64
+Comment=Analisa a nota ISA e detecta instruções incompatíveis
+Exec=rt-patcher --dry-run %F
+Icon=application-x-executable
+Terminal=true
+Categories=Utility;Development;
+MimeType=application/x-executable;application/x-sharedlib;
+StartupNotify=true

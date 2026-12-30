@@ -1,0 +1,12 @@
+.section .note.gnu.property,"a",@note
+.p2align 3
+.long 4
+.long 16
+.long 5
+.asciz "GNU"
+.p2align 3
+.long 0xc0008002
+.long 4
+.long 3
+.long 0
+.section .note.GNU-stack,"",@progbits

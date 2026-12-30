@@ -1,0 +1,5 @@
+target/
+tests/bin/
+tests/out/
+tools/qemu-x86_64-static
+*.p

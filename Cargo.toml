@@ -1,0 +1,17 @@
+[package]
+name = "rt-patcher"
+version = "2.1.0"
+edition = "2021"
+description = "Baixa a exigência de ISA da nota ELF para o nível da sua CPU, sem QEMU"
+license = "MIT"
+
+[[bin]]
+name = "rt-patcher"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[dependencies]
+iced-x86 = { version = "=1.22.0", default-features = false, features = ["decoder", "instr_info", "std"] }

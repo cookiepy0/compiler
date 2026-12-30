@@ -1,0 +1,51 @@
+name: CLI release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cli-cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cli-cargo-${{ runner.os }}-
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Smoke test binary
+        run: |
+          ./target/release/compiler version
+          ./target/release/compiler languages
+          ./target/release/compiler config path
+
+      - name: Upload CLI binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-cli-linux-x86_64
+          path: target/release/compiler
+          if-no-files-found: error
+          retention-days: 30
